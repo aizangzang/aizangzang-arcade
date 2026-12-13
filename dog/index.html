@@ -58,15 +58,16 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <div id="acts" class="play"></div><button id="runBtn" class="play" type="button" aria-label="뛰기">🐾</button><button id="barkBtn" class="play" type="button">멍!</button>
 <div class="hud" id="msg"></div><div class="hud" id="toast"></div><div id="fade"></div>
 <div id="ovTitle" class="ov"><div class="pnl">
-  <div class="sub">원룸 · 강아지 1마리 · 주인 1명</div>
+  <div class="sub">24평 아파트 · 강아지 1마리 · 주인 1명</div>
   <h1 class="logo">강아지<br>시뮬레이션</h1>
-  <p>나는 강아지다. 밥은 주인이 줘야 먹을 수 있고,<br>쉬는 패드에. 패드가 젖어 있으면… 참거나, 그냥 싸거나.<br>주인이 나가면 기다리고, 줄 잡으면 끌려간다.</p>
+  <p>아파트 24평, 나는 이 집 강아지다. 밥은 주인이 줘야 먹을 수 있고,<br>쉬는 패드에. 패드가 젖어 있으면… 참거나, 그냥 싸거나.<br>주인이 나가면 기다리고, 줄 잡으면 끌려간다.</p>
+  <div class="pick" id="pickB"><button type="button" data-b="maltese" class="on">🤍 말티즈<small>하얀 솜뭉치 · 리본</small></button><button type="button" data-b="poodle">🤎 토이푸들<small>곱슬곱슬 갈색</small></button></div>
   <div class="pick" id="pick"><button type="button" data-g="m" class="on">🐕 남아<small>다리 들고 쉬</small></button><button type="button" data-g="f">🐕 여아<small>앉아서 쉬</small></button></div>
   <label class="nick">내 이름<input id="nameIn" maxlength="6" placeholder="콩이" autocomplete="off"></label>
   <div id="loadBox"><div id="loadBarW"><div id="loadBar"></div></div><p id="loadTxt">사료 봉지 뜯는 중…</p></div>
   <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🐾 하루 시작</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 멍멍 일기</button></div>
   <p id="best" style="font-weight:800"></p>
-  <div class="cred">Instagram @aizangzang · hsjong20@naver.com<br>강아지: Quaternius (CC0) · 사람: Microsoft Rocketbox (MIT) · three.js</div></div></div>
+  <div class="cred">Instagram @aizangzang · hsjong20@naver.com<br>강아지 뼈대: Quaternius (CC0) · 가구·질감: Poly Haven (CC0) · 사람: Microsoft Rocketbox (MIT) · three.js</div></div></div>
 <div id="ovPause" class="ov" hidden><div class="pnl"><h2>잠깐 멈춤</h2><div id="pStat"></div><div class="menu"><button class="pri" id="pRes" type="button">계속</button><button id="pTi" type="button">타이틀로</button></div></div></div>
 <div id="ovDiary" class="ov" hidden><div class="pnl"><div id="diaryBox"></div><div class="menu"><button id="dClose" type="button">닫기</button></div></div></div>
 <div id="ovDay" class="ov" hidden><div class="pnl"><h2 id="dayH">🌙 하루 끝</h2><div id="dayBox" class="today"></div><div class="menu"><button class="pri" id="dNext" type="button">☀️ 다음 날</button><button id="dTi" type="button">타이틀로</button></div></div></div>
@@ -87,6 +88,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 const $=id=>document.getElementById(id);const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);const std=o=>new THREE.MeshStandardMaterial(o);const UP=V(0,1,0);
 const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -156,14 +158,65 @@ function bubble(P,txt,ms=2600,dog=false){P.lineT=ms/1000;if(!P.tag){P.tag=docume
 const _sp=V();function bubbleUpdate(P,dt){if(!P.tag)return;P.lineT-=dt;const on=P.lineT>0&&mode==='world'&&P.root.visible;if(on){P.headPos(_sp);_sp.project(cam);P.tag.style.display=_sp.z<1&&_sp.z>-1?'block':'none';P.tag.style.left=((_sp.x*.5+.5)*innerWidth)+'px';P.tag.style.top=((-_sp.y*.5+.5)*innerHeight)+'px';}else P.tag.style.display='none';}
 /* ================= the dog (Quaternius Ultimate Animals, CC0) ================= */
 const GL=new GLTFLoader();const DOGS={};
-async function loadDogModel(name){const g=await GL.loadAsync('m/'+name+'.glb');g.scene.traverse(c=>{if(c.isMesh){c.castShadow=true;c.frustumCulled=false;}});return {scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a]))};}
-const DSC=.235; // model units -> metres (shoulder ≈ 40 cm)
-function makeDog(model,clone=false){const o=clone?skClone(model.scene):model.scene;o.scale.setScalar(DSC);const root=new THREE.Group();root.add(o);
-  const D={root,o,mixer:new THREE.AnimationMixer(o),acts:{},cur:null,key:'',pos:V(),yaw:0,vel:0,lineT:0,clips:model.clips,pose:{k:null,w:0,tk:null},wag:0,wagT:0,head:{pitch:0,yaw:0},B:{}};
+async function loadDogModel(name){const g=await GL.loadAsync('m/'+name+'.glb?'+Math.random().toString(36).slice(2,6));g.scene.traverse(c=>{if(c.isMesh){c.castShadow=true;c.frustumCulled=false;}});return {scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a]))};}
+// fluffy small-dog look on the Quaternius rig: smooth body + shell fur + big round eyes + button nose
+function hash3(x,y,z){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);}
+function furDog(root,opt){const meshes=[];root.traverse(c=>{if(c.isSkinnedMesh)meshes.push(c);});
+  const byMat=n=>meshes.find(m=>m.material.name===n);const main=byMat('Main'),light=byMat('Main_Light'),black=byMat('Black');const skel=main.skeleton;const bones=skel.bones;
+  const prep=g=>{g=g.clone();g.deleteAttribute('normal');return g;};
+  let geo=mergeGeometries([prep(main.geometry),prep(light.geometry)]);geo=mergeVertices(geo,1e-3);
+  // reshape in bind space: shorten the snout, round the head, shorten the legs a little
+  const P=geo.attributes.position,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight;const bi=n=>bones.findIndex(b=>b.name===n);
+  const W=(i,names)=>{let w=0;for(let j=0;j<4;j++){if(names.includes(SI.getComponent(i,j)))w+=SW.getComponent(i,j);}return w;};
+  const HEAD=[bi('Head')],EARS=['Ear1L','Ear2L','Ear3L','Ear4L','Ear1R','Ear2R','Ear3R','Ear4R'].map(bi),TAIL=['Tail1','Tail2','Tail3'].map(bi).filter(i=>i>=0),LOW=['FrontLowerLegL','FrontLowerLegR','BackLowerLegL','BackLowerLegR','IKFrontLegL','IKFrontLegR','IKBackLegL','IKBackLegR','FFL','FFR','FFBL','FFBR'].map(bi).filter(i=>i>=0);
+  // head centre in bind space: average of head-weighted verts
+  let hc=[0,0,0],hn=0,maxF=-1e9;for(let i=0;i<P.count;i++){if(W(i,HEAD)>.8){hc[0]+=P.getX(i);hc[1]+=P.getY(i);hc[2]+=P.getZ(i);hn++;}}hc=hc.map(v=>v/hn);
+  // the snout points along the head's longest extent: find the farthest head vertex from the centre
+  let fa=[0,0,0],fd=0;for(let i=0;i<P.count;i++){if(W(i,HEAD)>.8){const d=Math.hypot(P.getX(i)-hc[0],P.getY(i)-hc[1],P.getZ(i)-hc[2]);if(d>fd){fd=d;fa=[P.getX(i)-hc[0],P.getY(i)-hc[1],P.getZ(i)-hc[2]];}}}const fl=Math.hypot(...fa);const fdir=fa.map(v=>v/fl);
+  const eyeG=meshes.find(m=>m.material.name==='Eyes_Black').geometry.attributes.position;const EC=[[0,0,0,0],[0,0,0,0]];for(let i=0;i<eyeG.count;i++){const a=EC[eyeG.getX(i)>0?0:1];a[0]+=eyeG.getX(i);a[1]+=eyeG.getY(i);a[2]+=eyeG.getZ(i);a[3]++;}EC.forEach(a=>{a[0]/=a[3];a[1]/=a[3];a[2]/=a[3];});
+  const eyeR=Math.hypot(EC[0][0]-EC[1][0],EC[0][1]-EC[1][1],EC[0][2]-EC[1][2])*.55;
+  const fur=new Float32Array(P.count);
+  for(let i=0;i<P.count;i++){const wh=W(i,HEAD);const x=P.getX(i)-hc[0],y=P.getY(i)-hc[1],z=P.getZ(i)-hc[2];const along=x*fdir[0]+y*fdir[1]+z*fdir[2];
+    if(wh>0&&along>0){const k=opt.snout*wh*Math.min(1,along/fl);P.setXYZ(i,P.getX(i)-fdir[0]*along*k,P.getY(i)-fdir[1]*along*k,P.getZ(i)-fdir[2]*along*k);}
+    let f=1;f=lerp(f,opt.headFur,wh);{const de=Math.min(...EC.map(a=>Math.hypot(P.getX(i)-a[0],P.getY(i)-a[1],P.getZ(i)-a[2])));if(de<eyeR)f*=lerp(.12,1,de/eyeR);}f=lerp(f,opt.earFur,W(i,EARS));f=lerp(f,opt.tailFur,W(i,TAIL));f=lerp(f,opt.legFur,W(i,LOW));fur[i]=f;}
+  geo.computeVertexNormals();geo.setAttribute('aFur',new THREE.BufferAttribute(fur,1));
+  const restA=new THREE.BufferAttribute(new Float32Array(P.array),3);geo.setAttribute('aRest',restA);
+  // base body
+  const baseM=new THREE.MeshStandardMaterial({color:opt.color,roughness:.95});const body=new THREE.SkinnedMesh(geo,baseM);body.bind(skel,main.bindMatrix);main.parent.add(body);body.castShadow=true;body.frustumCulled=false;
+  main.visible=false;light.visible=false;meshes.forEach(m=>{if(/Eyes/.test(m.material.name))m.visible=false;});
+  if(black){black.material=new THREE.MeshStandardMaterial({color:0x111111,roughness:.4});}
+  // shells
+  const N=opt.N;const shells=[];
+  for(let s=1;s<=N;s++){const h=s/N;const m=new THREE.MeshStandardMaterial({color:opt.color,roughness:1,side:THREE.FrontSide});m.userData.h=h;
+    m.onBeforeCompile=sh=>{sh.uniforms.uH={value:h};sh.uniforms.uLen={value:opt.len};sh.uniforms.uDen={value:opt.den};sh.uniforms.uCurl={value:opt.curl};
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aFur;attribute vec3 aRest;uniform float uH,uLen;varying vec3 vRest;varying float vH;')
+        .replace('#include <skinning_vertex>','#include <skinning_vertex>\n transformed+=normalize(objectNormal)*uLen*uH*aFur; transformed.y-=uLen*.6*uH*uH*aFur; vRest=aRest; vH=uH;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uDen,uCurl;varying vec3 vRest;varying float vH;\nfloat hs(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}')
+        .replace('#include <map_fragment>','#include <map_fragment>\n vec3 q=vRest*uDen+vec3(sin(vH*6.2831*uCurl),cos(vH*6.2831*uCurl),0.)*.35*uCurl; vec3 c=floor(q); float r=hs(c); vec3 f=fract(q)-.5; float d=length(f.xz)+abs(f.y)*.3; if(vH>.12 && (d>pow(1.-vH,.8)*.5+.05 || r<vH*.6)) discard; diffuseColor.rgb*=mix(.62,1.06,vH)*(.92+.16*r);');};
+    const sm=new THREE.SkinnedMesh(geo,m);sm.bind(skel,main.bindMatrix);sm.frustumCulled=false;sm.castShadow=s<3;main.parent.add(sm);shells.push(sm);}
+  // eyes & nose: glossy black, attached to the head bone
+  const head=bones[bi('Head')];const eyeM=new THREE.MeshPhysicalMaterial({color:0x050505,roughness:.08,clearcoat:1});
+  const eyeMesh=meshes.find(m=>m.material.name==='Eyes_Black')||meshes.find(m=>/Eyes/.test(m.material.name));
+  root.updateMatrixWorld(true);const eg=eyeMesh.geometry.attributes.position;const L=[0,0,0,0],Rr=[0,0,0,0];for(let i=0;i<eg.count;i++){const a=eg.getX(i)>0?L:Rr;a[0]+=eg.getX(i);a[1]+=eg.getY(i);a[2]+=eg.getZ(i);a[3]++;}
+  const toW=(a)=>{const v=new THREE.Vector3(a[0]/a[3],a[1]/a[3],a[2]/a[3]);eyeMesh.updateMatrixWorld(true);return v.applyMatrix4(eyeMesh.matrixWorld);};const ws=new THREE.Vector3();root.getWorldScale(ws);
+  // bind pose → current pose is the rest pose right after load, so world positions line up
+  for(const a of [L,Rr]){const r=opt.eye*ws.x;const e=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),eyeM);const p=toW(a);p.y+=opt.eyeUp*ws.x;{const hq=new THREE.Quaternion();root.getWorldQuaternion(hq);p.add(new THREE.Vector3(0,0,opt.eyeOut*ws.x).applyQuaternion(hq));}e.position.copy(p);root.parent?root.parent.add(e):root.add(e);head.attach(e);const hl=new THREE.Mesh(new THREE.SphereGeometry(r*.28,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));hl.position.set(r*.3,r*.4,r*.6);e.add(hl);e.userData.eye=1;}
+  const ears=['Ear1L','Ear1R'].map(n=>bones[bi(n)]);return {body,shells,geo,ears};}
+// floppy ears: after the animation, swing each ear down and out
+function droopEars(F,root,amt){const q=new THREE.Quaternion();root.getWorldQuaternion(q);const fwd=new THREE.Vector3(0,0,1).applyQuaternion(q);F.ears.forEach((e,i)=>{const s=i===0?-1:1;const qq=new THREE.Quaternion().setFromAxisAngle(fwd,s*amt);const wq=new THREE.Quaternion();e.getWorldQuaternion(wq);wq.premultiply(qq);const pq=new THREE.Quaternion();e.parent.getWorldQuaternion(pq);e.quaternion.copy(pq.invert().multiply(wq));e.updateMatrixWorld(true);});}
+
+const BREEDS={maltese:{name:'말티즈',sc:.165,fur:{color:0xf7f4ee,N:LOW?14:22,len:.24,den:85,curl:0,headFur:1.1,earFur:2.2,tailFur:1.7,legFur:.9,snout:.6,eye:.08,eyeUp:0,eyeOut:.05},droop:2.0,bow:0xff7aa8},
+  poodle:{name:'토이푸들',sc:.175,fur:{color:0xb9773f,N:LOW?14:22,len:.22,den:38,curl:1.2,headFur:1.15,earFur:2.0,tailFur:1.6,legFur:1.0,snout:.65,eye:.08,eyeUp:0,eyeOut:.05},droop:2.0,bow:0},
+  jindo:{name:'백구',sc:.27,fur:{color:0xf1ebe0,N:LOW?8:12,len:.12,den:70,curl:0,headFur:.8,earFur:.6,tailFur:1.8,legFur:.7,snout:0,eye:.05,eyeUp:0,eyeOut:.02},droop:0,bow:0}};
+ // model units -> metres (shoulder ≈ 40 cm)
+function makeDog(model,breed){const BR=BREEDS[breed];const o=model.scene;o.scale.setScalar(BR.sc);const root=new THREE.Group();root.add(o);root.updateMatrixWorld(true);const F=furDog(o,BR.fur);F.droop=BR.droop;
+  if(BR.bow){const hb=o.getObjectByName('Head');const bw=new THREE.Group();const bm=std({color:BR.bow,roughness:.5});for(const s of [-1,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.09,.16,10),bm);c.rotation.z=s*Math.PI/2;c.position.x=s*.08;bw.add(c);}bw.add(new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),bm));const hp=new THREE.Vector3();hb.getWorldPosition(hp);bw.position.copy(hp).add(new THREE.Vector3(0,.62*BR.sc,-.12*BR.sc));bw.scale.setScalar(.32);root.add(bw);root.updateMatrixWorld(true);hb.attach(bw);}
+  {const nk=o.getObjectByName('Neck3');const col=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,24),std({color:0xd23b3b,roughness:.5}));const np=new THREE.Vector3();nk.getWorldPosition(np);col.position.copy(np);col.rotation.x=Math.PI/2.6;col.scale.setScalar(BR.sc*1.0);root.add(col);root.updateMatrixWorld(true);nk.attach(col);}
+  const D={root,o,F,sc:BR.sc,breed,mixer:new THREE.AnimationMixer(o),acts:{},cur:null,key:'',pos:V(),yaw:0,vel:0,lineT:0,clips:model.clips,pose:{k:null,w:0,tk:null},wag:0,wagT:0,head:{pitch:0,yaw:0},B:{}};
   o.traverse(c=>{if(c.isBone)D.B[c.name]=c;});o.updateMatrixWorld(true);
   for(const s of ['L','R'])for(const [leg,ik] of [['FrontLowerLeg','IKFrontLeg'],['BackLowerLeg','IKBackLeg']]){const t=new THREE.Object3D();D.B[leg+s].add(t);D.B[leg+s].updateMatrixWorld(true);t.position.copy(D.B[leg+s].worldToLocal(wp(D.B[ik+s])));D.B[leg+s].userData.tip=t;}
   D.list=Object.values(D.B);D.sQ=D.list.map(()=>new THREE.Quaternion());D.sP=D.list.map(()=>V());
-  D.headPos=v=>wp(D.B.Head,v).add(V(0,.22,0));D.collar=v=>wp(D.B.Neck3,v);D.butt=v=>wp(D.B.Tail1,v);D.nose=v=>{wp(D.B.Head,v);return v.add(V(Math.sin(D.yaw)*.12,-.03,Math.cos(D.yaw)*.12));};
+  D.headPos=v=>wp(D.B.Head,v).add(V(0,.9*BR.sc,0));D.collar=v=>wp(D.B.Neck3,v);D.butt=v=>wp(D.B.Tail1,v);D.nose=v=>{wp(D.B.Head,v);const k=BR.sc/.235;return v.add(V(Math.sin(D.yaw)*.1*k,-.03*k,Math.cos(D.yaw)*.1*k));};
   return D;}
 function dplay(D,key,{fade=.25,ts=1,once=false}={}){const clip=D.clips[key];if(!clip)return;let a=D.acts[key];if(!a){a=D.mixer.clipAction(clip);D.acts[key]=a;}if(D.cur===a&&!once){a.timeScale=ts;return;}
   a.reset();a.timeScale=ts;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;a.play();if(D.cur&&D.cur!==a)D.cur.crossFadeTo(a,fade,false);D.cur=a;D.key=key;}
@@ -173,7 +226,7 @@ function dogPose(D,kind,w,t){const B=D.B,L=D.list,o=D.o;if(w<=.001&&!D.wag)retur
   const front=(fu,fl)=>{for(const s of ['L','R']){aim(B['FrontUpperLeg'+s],B['FrontLowerLeg'+s],fu);aim(B['FrontLowerLeg'+s],tip('FrontLowerLeg'+s),fl);}};
   const hind=(a,b,c)=>{for(const s of ['L','R']){const k=s==='L'?1:-1;aim(B['BackLeg'+s],B['BackUpperLeg'+s],Dv(a[0]*k,a[1],a[2]));aim(B['BackUpperLeg'+s],B['BackLowerLeg'+s],Dv(b[0]*k,b[1],b[2]));aim(B['BackLowerLeg'+s],tip('BackLowerLeg'+s),Dv(c[0]*k,c[1],c[2]));}};
   const pitchBack=a=>{const q=qAxis(X,a);rotWorld(B.Back,q);for(const s of ['L','R'])rotWorld(B['FrontShoulder'+s],q.clone().invert());};
-  const lift=y=>{dy=y*DSC;o.position.y=dy;o.updateMatrixWorld(true);};
+  const lift=y=>{dy=y*o.scale.y;o.position.y=dy;o.updateMatrixWorld(true);};
   if(w>.001){
   if(kind==='sit'){lift(-1.12);pitchBack(-.62);front(Dv(0,-1,.08),Dv(0,-1,.02));hind([.12,-.5,1],[.05,-.36,-1],[0,-.06,1]);}
   else if(kind==='lie'||kind==='sleep'||kind==='belly'){lift(-1.32);pitchBack(-.05);front(Dv(0,-.45,1),Dv(0,-.05,1));hind([.3,-.45,1],[.1,-.2,-1],[.2,-.05,1]);
@@ -189,7 +242,7 @@ function dogPose(D,kind,w,t){const B=D.B,L=D.list,o=D.o;if(w<=.001&&!D.wag)retur
   if(D.wag>0){const a=Math.sin(t*22)*.55*D.wag;rotWorld(B.Tail1,qAxis(Dv(0,1,0),a));}
   if(Math.abs(D.head.yaw)>.01||Math.abs(D.head.pitch)>.01){rotWorld(B.Neck2,qAxis(Dv(0,1,0),D.head.yaw*.5));rotWorld(B.Head,qAxis(Dv(0,1,0),D.head.yaw*.5));rotWorld(B.Head,qAxis(Dv(1,0,0),D.head.pitch));}}
 function dogUpdate(D,dt,t){const p=D.pose;p.w=p.tk?Math.min(1,p.w+dt*3):Math.max(0,p.w-dt*3);if(p.tk)p.k=p.tk;if(p.w<=0)p.k=null;
-  D.mixer.update(dt);D.root.position.copy(D.pos);D.root.rotation.set(0,D.yaw,0);D.o.position.y=0;D.root.updateMatrixWorld(true);dogPose(D,p.k,p.w,t);}
+  D.mixer.update(dt);D.root.position.copy(D.pos);D.root.rotation.set(0,D.yaw,0);D.o.position.y=0;D.root.updateMatrixWorld(true);dogPose(D,p.k,p.w,t);if(D.F.droop)droopEars(D.F,D.o,D.F.droop);}
 function setPose(D,k){D.pose.tk=k;}
 /* ================= world ================= */
 const COL=[];// {x1,z1,x2,z2,zone}
@@ -200,63 +253,106 @@ function tileTex(c1,c2,n=8){return ctex(256,256,(g,w,h)=>{g.fillStyle=c1;g.fillR
 function wallTex(){return ctex(256,256,(g,w,h)=>{g.fillStyle='#efe9de';g.fillRect(0,0,w,h);for(let i=0;i<2500;i++){g.fillStyle=`rgba(${rnd(150,200)|0},${rnd(140,190)|0},${rnd(120,170)|0},${rnd(.03,.08)})`;g.fillRect(rnd(0,w),rnd(0,h),2,2);}});}
 const M={};
 const HOME={};const ST={};const SPOTS=[];// smell / marking spots outside
-function buildHome(){const wt=woodTex();wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.repeat.set(4,5);M.floor=std({map:wt,roughness:.55});const wl=wallTex();wl.wrapS=wl.wrapT=THREE.RepeatWrapping;wl.repeat.set(3,1);M.wall=std({map:wl,roughness:.95});
-  M.white=std({color:0xf4f2ee,roughness:.6});M.dark=std({color:0x2a2a2e,roughness:.5});M.oak=std({color:0xb58a5e,roughness:.6});M.fabric=std({color:0x8fa3b8,roughness:.95});M.steel=std({color:0xc9ccd0,metalness:.8,roughness:.3});
-  const H=new THREE.Group();S.add(H);HOME.g=H;const o={parent:H};
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(8,10),M.floor);fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;H.add(fl);
-  const ent=tileTex('#cfc8bc','#a8a092',4);ent.wrapS=ent.wrapT=THREE.RepeatWrapping;ent.repeat.set(2,1);box(2.1,.04,1.1,std({map:ent,roughness:.7}),-2.95,.01,4.45,{...o,cast:false});
-  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(8,10),M.white);ceil.rotation.x=Math.PI/2;ceil.position.y=2.45;H.add(ceil);
-  // walls (with a window hole north and a door hole south)
-  const W=(w,h,d,x,y,z)=>box(w,h,d,M.wall,x,y,z,{...o,cast:false});
-  W(2.5,2.45,.12,-2.75,1.225,-5.06);W(1.5,2.45,.12,3.25,1.225,-5.06);W(4,.8,.12,.5,.4,-5.06);W(4,.35,.12,.5,2.275,-5.06);
-  W(.45,2.45,.12,-3.78,1.225,5.06);W(6.4,2.45,.12,.8,1.225,5.06);W(.9,.35,.12,-3.1,2.275,5.06);
-  W(.12,2.45,10.2,-4.06,1.225,0);W(.12,2.45,10.2,4.06,1.225,0);
-  // bathroom
-  W(.1,2.45,.4,1.6,1.225,2.8);W(.1,2.45,1.15,1.6,1.225,4.43);W(.1,.35,.85,1.6,2.275,3.43);W(2.4,2.45,.1,2.8,1.225,2.6);
-  COL.push({x1:1.55,z1:2.55,x2:1.65,z2:3.0},{x1:1.55,z1:3.86,x2:1.65,z2:5},{x1:1.6,z1:2.55,x2:4,z2:2.65});
-  const bt=tileTex('#dfe6ea','#b9c4cb',6);bt.wrapS=bt.wrapT=THREE.RepeatWrapping;bt.repeat.set(2,2);box(2.38,.02,2.35,std({map:bt,roughness:.4}),2.8,.012,3.8,{...o,cast:false});
-  box(.4,.4,.55,M.white,3.6,.2,4.6,{...o,r:.08});box(.5,.12,.4,M.white,3.75,.85,3.4,{...o,r:.05});
-  // window: glass + frame + city backdrop outside
-  const glass=new THREE.Mesh(new THREE.PlaneGeometry(4,1.45),new THREE.MeshPhysicalMaterial({color:0xddeeff,transparent:true,opacity:.18,roughness:.05,metalness:0}));glass.position.set(.5,1.53,-5.03);H.add(glass);
-  for(const x of [-1.5,.5,2.5])box(.06,1.45,.08,M.white,x,1.53,-5.02,o);box(4.05,.06,.1,M.white,.5,.8,-5.0,o);box(4.05,.06,.1,M.white,.5,2.26,-5.0,o);
-  box(4.1,.05,.28,M.white,.5,.78,-4.88,o);// sill (the dog can't reach it, it can look out though)
-  HOME.city=ctex(1024,512,(g,w,h)=>{});HOME.cityPlane=new THREE.Mesh(new THREE.PlaneGeometry(26,13),new THREE.MeshBasicMaterial({map:HOME.city,fog:false}));HOME.cityPlane.position.set(.5,3,-14);H.add(HOME.cityPlane);
-  // door (pivot on its hinge)
-  const dp=new THREE.Group();dp.position.set(-3.55,0,5.02);H.add(dp);const leaf=box(.9,2.1,.05,std({color:0x6b4a32,roughness:.6}),.45,1.05,0,{parent:dp});box(.04,.04,.12,M.steel,.8,1.0,-.05,{parent:dp});HOME.door=dp;HOME.doorA=0;HOME.doorT=0;
-  COL.push({x1:-3.6,z1:4.97,x2:-2.6,z2:5.1,zone:'door'});
-  // entrance: shoe cabinet, owner's shoes, leash hook
-  box(1.0,1.0,.36,M.white,-2.05,.5,4.82,{...o,col:'home'});box(1.0,.03,.38,M.oak,-2.05,1.01,4.82,o);
-  HOME.shoes=[];for(const [x,z,r] of [[-3.25,4.45,.2],[-3.0,4.5,-.15]]){const s=new THREE.Group();s.position.set(x,0,z);s.rotation.y=r;H.add(s);box(.11,.08,.28,std({color:0xf0f0f0,roughness:.6}),0,.045,0,{parent:s,r:.03});box(.115,.025,.29,M.dark,0,.012,0,{parent:s});s.userData.chew=0;HOME.shoes.push(s);}
-  HOME.hook=V(-2.5,1.45,4.95);const leashCoil=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,16),std({color:0xd23b3b,roughness:.6}));leashCoil.position.copy(HOME.hook);H.add(leashCoil);HOME.leashCoil=leashCoil;
-  // bed
-  box(1.2,.32,2.05,M.oak,-3.38,.2,-3.98,{...o,col:'bed'});const matr=box(1.12,.2,1.98,M.white,-3.38,.46,-3.98,{...o,r:.06});box(1.14,.08,1.3,std({color:0xd9b7c8,roughness:.95}),-3.38,.6,-3.55,{...o,r:.04});box(.6,.12,.35,M.white,-3.38,.62,-4.72,{...o,r:.05});box(1.2,.9,.06,M.oak,-3.38,.6,-5.0,o);
-  HOME.bed={x:-3.38,z:-3.98,top:.58};
-  // TV corner, low table, rug, cushion
-  box(.45,.45,1.6,M.oak,-3.78,.225,-.7,{...o,col:'home'});box(.06,.62,1.1,M.dark,-3.65,.78,-.7,o);const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.04,.56),new THREE.MeshBasicMaterial({color:0x0a0a0c}));scr.rotation.y=Math.PI/2;scr.position.set(-3.61,.78,-.7);H.add(scr);HOME.tv=scr;
-  const rug=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.6),std({map:ctex(256,192,(g,w,h)=>{g.fillStyle='#c9b79a';g.fillRect(0,0,w,h);g.strokeStyle='#a48d6b';g.lineWidth=6;g.strokeRect(10,10,w-20,h-20);for(let i=0;i<3000;i++){g.fillStyle=`rgba(255,255,255,${rnd(0,.06)})`;g.fillRect(rnd(0,w),rnd(0,h),1,3);}}),roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(-1.4,.006,-.6);rug.receiveShadow=true;H.add(rug);
-  box(.9,.05,.55,M.oak,-1.4,.36,-.6,{...o,r:.02});for(const [x,z] of [[-1.8,-.82],[-1.0,-.82],[-1.8,-.38],[-1.0,-.38]])box(.05,.34,.05,M.oak,x,.17,z,o);COL.push({x1:-1.85,z1:-.87,x2:-.95,z2:-.33});
-  box(1.0,2.0,.6,M.white,-3.72,1.0,1.9,{...o,col:'home'});
-  // kitchen
-  box(.6,.9,4.0,M.white,3.7,.45,.3,{...o,col:'home'});box(.64,.04,4.04,std({color:0x3a3d42,roughness:.35}),3.7,.92,.3,o);box(.4,.08,.5,M.steel,3.7,.9,.9,o);for(const z of [-.6,-.2])cyl(.09,.09,.02,M.dark,3.7,.95,z);
-  box(.7,1.8,.7,std({color:0xdcdfe3,metalness:.3,roughness:.4}),3.65,.9,-2.6,{...o,col:'home'});box(.35,.7,4.0,M.white,3.85,1.95,.3,o);
-  HOME.kettle=cyl(.07,.08,.2,M.steel,3.6,1.04,1.6);
-  // bowls on a mat
-  box(.5,.012,.95,std({color:0x5b8c6a,roughness:.9}),2.9,.006,1.45,{...o,cast:false});
+/* ---------- a Korean apartment (24평): 거실 · 주방/식탁 · 복도 · 현관(중문) · 화장실 · 안방 · 베란다 ---------- */
+const PH=new GLTFLoader();let MESHOPT=null;
+async function phModel(n){if(!MESHOPT){MESHOPT=(await import('three/addons/libs/meshopt_decoder.module.js')).MeshoptDecoder;PH.setMeshoptDecoder(MESHOPT);}const g=await PH.loadAsync('m/'+n+'.glb');g.scene.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});return g.scene;}
+function place(o,x,y,z,ry=0,s=1,parent=HOME.g){o.position.set(x,y,z);o.rotation.y=ry;o.scale.setScalar(s);parent.add(o);return o;}
+const ptex=(n,rep,lin)=>{const t=TL.load('m/'+n+'.jpg');if(!lin)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=8;return t;};
+const pmat=(n,rep,o={})=>std(Object.assign({map:ptex(n+'_d',rep),normalMap:ptex(n+'_n',rep,1),roughness:.8},o));
+const ROOMS={M:{x1:-6,z1:1.4,x2:-2.2,z2:6},B:{x1:1.2,z1:1.4,x2:3.6,z2:4.2},R2:{x1:3.6,z1:1.4,x2:6,z2:6},S:{x1:1.2,z1:4.2,x2:3.6,z2:6}};
+const roomOf=p=>{for(const k in ROOMS){const r=ROOMS[k];if(p.x>r.x1&&p.x<r.x2&&p.z>r.z1&&p.z<r.z2)return k;}return 'main';};
+function buildHome(){M.white=std({color:0xf4f2ee,roughness:.55});M.gloss=std({color:0xf7f7f5,roughness:.18,metalness:.05});M.dark=std({color:0x26272b,roughness:.45});M.oak=std({color:0xb58a5e,roughness:.6});M.steel=std({color:0xc9ccd0,metalness:.85,roughness:.28});
+  M.floor=pmat('laminate_floor_02',[3,3],{roughness:.45});{const wt=ctex(512,512,(g,w,h)=>{g.fillStyle='#f6f3ee';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle=`rgba(${rnd(200,235)|0},${rnd(195,228)|0},${rnd(185,220)|0},${rnd(.05,.16)})`;g.fillRect(rnd(0,w),rnd(0,h),rnd(1,3),rnd(1,3));}for(let x=0;x<w;x+=64){g.fillStyle='rgba(0,0,0,.025)';g.fillRect(x,0,1,h);}});wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.repeat.set(3,1.2);M.wall=std({map:wt,normalMap:ptex('beige_wall_001_n',[3,1.2],1),normalScale:new THREE.Vector2(.35,.35),roughness:.95});}M.marble=pmat('marble_01',[1,1.2],{roughness:.15});M.btile=pmat('long_white_tiles',[2,2],{roughness:.25});M.etile=pmat('large_grey_tiles',[1.5,1.5],{roughness:.5});
+  const H=new THREE.Group();S.add(H);HOME.g=H;const o={parent:H};const WH=2.35;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,11),M.floor);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,.5);floor.receiveShadow=true;H.add(floor);
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(12,12.6),M.white);ceil.rotation.x=Math.PI/2;ceil.position.set(0,WH,-.3);H.add(ceil);
+  box(2.4,.012,2.8,M.btile,2.4,.006,2.8,{...o,cast:false});box(3.4,.03,1.4,M.etile,-.5,.004,5.3,{...o,cast:false});
+  // walls: segments with door gaps; every segment also blocks the dog and gets a white skirting board
+  const skirt=std({color:0xf2f0ea,roughness:.5});
+  const wall=(x1,z1,x2,z2,gaps=[],mat=M.wall)=>{const horiz=z1===z2;const a=horiz?x1:z1,b=horiz?x2:z2;const cuts=[a,...gaps.flat(),b];
+    for(let i=0;i<cuts.length;i+=2){const s=cuts[i],e=cuts[i+1];if(e-s<.01)continue;const L=e-s,c=(s+e)/2;const w=horiz?L:.1,d=horiz?.1:L,x=horiz?c:x1,z=horiz?z1:c;box(w,WH,d,mat,x,WH/2,z,{...o,cast:false});box(horiz?L:.02,.08,horiz?.02:L,skirt,x+(horiz?0:.06),.04,z+(horiz?.06:0),{...o,cast:false});box(horiz?L:.02,.08,horiz?.02:L,skirt,x-(horiz?0:.06),.04,z-(horiz?.06:0),{...o,cast:false});COL.push({x1:x-w/2,z1:z-d/2,x2:x+w/2,z2:z+d/2});}
+    for(const [s,e] of gaps){const c=(s+e)/2,L=e-s;box(horiz?L:.1,WH-2.1,horiz?.1:L,mat,horiz?c:x1,2.1+(WH-2.1)/2,horiz?z1:c,{...o,cast:false});}};
+  wall(-6,-5,-6,6);wall(6,-5,6,6);wall(-6,6,6,6,[[-1.4,-.5]]);
+  wall(.6,-5,6,-5);// kitchen north (window cut later)
+  wall(-6,1.4,-2.2,1.4);wall(1.2,1.4,6,1.4);wall(-2.2,1.4,-2.2,6,[[1.9,2.8]]);wall(1.2,1.4,1.2,4.2,[[2.0,2.8]]);wall(3.6,1.4,3.6,6);wall(1.2,4.2,3.6,4.2);wall(1.2,4.2,1.2,6);
+  // door leaves standing open
+  const leafM=std({color:0xf1ede6,roughness:.4});const lever=M.steel;const leaf=(hx,hz,ry)=>{const g=new THREE.Group();g.position.set(hx,0,hz);g.rotation.y=ry;H.add(g);box(.86,2.05,.04,leafM,.43,1.025,0,{parent:g});box(.12,.02,.02,lever,.75,1.0,.04,{parent:g});return g;};
+  leaf(-2.2,1.95,-Math.PI/2+.15);leaf(1.2,2.05,Math.PI/2+.2);
+  // 베란다: sliding glass doors along z=-5 (living), balcony behind, outer windows
+  const fr=std({color:0xf5f5f3,roughness:.35});const glassM=new THREE.MeshPhysicalMaterial({color:0xe6f1f8,transparent:true,opacity:.16,roughness:.04});
+  for(const [x,w] of [[-4.65,1.7],[-2.95,1.7],[-1.25,1.7],[.15,1.0]]){box(w,.06,.12,fr,x,.03,-5,o);box(w,.08,.12,fr,x,2.25,-5,o);box(.07,2.25,.14,fr,x-w/2,1.12,-5,o);const g=new THREE.Mesh(new THREE.PlaneGeometry(w-.08,2.15),glassM);g.position.set(x,1.12,-5);H.add(g);}
+  COL.push({x1:-6,z1:-5.08,x2:.65,z2:-4.95});
+  const bal=std({color:0xbcb6ac,roughness:.8});box(6.6,.02,1.6,M.etile,-2.7,-.08,-5.85,{...o,cast:false});box(6.6,.9,.15,M.white,-2.7,.45,-6.7,{...o,cast:false});
+  for(const x of [-5.4,-3.6,-1.8,0])box(.05,1.45,.08,fr,x,1.62,-6.7,o);const og=new THREE.Mesh(new THREE.PlaneGeometry(6.6,1.45),glassM);og.position.set(-2.7,1.62,-6.68);H.add(og);
+  // laundry rack on the balcony, an outdoor aircon unit
+  const rk=std({color:0xd8dadc,metalness:.6,roughness:.4});for(const z of [-5.6,-6.2]){box(1.6,.02,.02,rk,-4.4,1.1,z,o);}for(const x of [-5.2,-3.6])for(const z of [-5.6,-6.2])box(.02,1.1,.02,rk,x,.55,z,o);
+  for(let i=0;i<4;i++){const c=box(.42,.5,.02,std({color:[0xf0f0f0,0x9cc2e6,0xf2c6c6,0x555c66][i],roughness:1}),-5.0+i*.45,.86,-5.6,o);c.rotation.z=rnd(-.03,.03);}
+  box(.8,.6,.3,std({color:0xe8e8e6,roughness:.6}),-.6,.3,-6.4,o);cyl(.2,.2,.02,M.dark,-.6,.32,-6.24,20).rotation.x=Math.PI/2;
+  HOME.city=ctex(1024,512,()=>{});HOME.cityPlane=new THREE.Mesh(new THREE.PlaneGeometry(30,14),new THREE.MeshBasicMaterial({map:HOME.city,fog:false}));HOME.cityPlane.position.set(-1,3.5,-15);H.add(HOME.cityPlane);
+  // 거실: marble art wall, wall-mounted TV, low console, fabric sofa, rug, coffee table, stand aircon, big plant
+  box(.06,WH-.01,3.2,M.marble,-5.92,WH/2,-1.1,{...o,cast:false});
+  box(.06,.86,1.5,M.dark,-5.85,1.35,-1.1,o);const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.44,.8),new THREE.MeshBasicMaterial({color:0x050506}));scr.rotation.y=Math.PI/2;scr.position.set(-5.815,1.35,-1.1);H.add(scr);HOME.tv=scr;
+  COL.push({x1:-6,z1:-2.35,x2:-5.45,z2:.15});
+  const sofaM=std({color:0xa7a39b,roughness:1});const sofa=new THREE.Group();sofa.position.set(-1.5,0,-1.1);H.add(sofa);
+  box(.95,.42,2.7,sofaM,0,.25,0,{parent:sofa,r:.08});box(.28,.75,2.7,sofaM,.36,.62,0,{parent:sofa,r:.1});for(const z of [-1.27,1.27])box(.95,.6,.18,sofaM,0,.36,z,{parent:sofa,r:.08});for(const z of [-.6,.6])box(.62,.14,1.15,sofaM,-.08,.52,z,{parent:sofa,r:.06});for(const z of [-1.2,1.2])box(.05,.05,.05,M.dark,-.4,.02,z,{parent:sofa});
+  COL.push({x1:-2,z1:-2.47,x2:-1.0,z2:.27,zone:'sofa'});HOME.sofa={x:-1.6,z:-1.1,top:.6};
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.0),std({map:ctex(256,256,(g,w,h)=>{g.fillStyle='#d9d2c4';g.fillRect(0,0,w,h);for(let i=0;i<6000;i++){g.fillStyle=`rgba(${rnd(140,200)|0},${rnd(130,190)|0},${rnd(110,170)|0},.25)`;g.fillRect(rnd(0,w),rnd(0,h),1,2);}g.strokeStyle='#b8ad98';g.lineWidth=4;g.strokeRect(8,8,w-16,h-16);}),roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(-3.5,.004,-1.1);rug.receiveShadow=true;H.add(rug);
+  box(.55,.05,1.0,M.gloss,-3.4,.34,-1.1,{...o,r:.02});for(const [dx,dz] of [[-.22,-.42],[.22,-.42],[-.22,.42],[.22,.42]])cyl(.015,.015,.32,M.dark,-3.4+dx,.16,-1.1+dz,8);COL.push({x1:-3.7,z1:-1.62,x2:-3.1,z2:-.58});
+  box(.36,1.8,.32,std({color:0xf8f8f6,roughness:.3}),-5.7,.9,-4.6,{...o,col:'home'});box(.3,.5,.02,std({color:0xdddddd,roughness:.6}),-5.7,1.35,-4.43,o);box(.08,.04,.01,std({color:0x111111,emissive:0x2266ff,emissiveIntensity:.6}),-5.7,1.15,-4.43,o);
+  // 주방: ㄱ자 sink run, upper cabinets, window, 양문형 냉장고, dining table + chairs + pendant
+  const cab=M.gloss,top=std({color:0xe9e6e0,roughness:.25});
+  box(3.8,.86,.62,cab,4.1,.43,-4.66,{...o,col:'home'});box(3.82,.04,.64,top,4.1,.88,-4.66,o);box(.62,.86,3.6,cab,5.67,.43,-2.6,{...o,col:'home'});box(.64,.04,3.62,top,5.67,.88,-2.6,o);
+  box(3.8,.7,.35,cab,4.1,1.95,-4.8,o);box(.35,.7,3.6,cab,5.8,1.95,-2.6,o);box(3.8,.56,.02,M.btile,4.1,1.18,-4.96,{...o,cast:false});
+  box(.5,.06,.4,M.steel,3.2,.87,-4.62,o);cyl(.012,.012,.3,M.steel,3.2,1.05,-4.86,8);box(.6,.01,.5,M.dark,5.65,.905,-3.4,o);
+  box(.9,1.82,.72,std({color:0xc7ccd1,metalness:.55,roughness:.3}),5.5,.91,.55,{...o,col:'home'});box(.01,1.6,.01,M.dark,5.14,.95,.55,o);
+  box(1.6,.04,.9,std({color:0xc9a27a,roughness:.5}),2.9,.75,-1.9,{...o,r:.01});for(const [dx,dz] of [[-.72,-.38],[.72,-.38],[-.72,.38],[.72,.38]])box(.05,.73,.05,M.dark,2.9+dx,.365,-1.9+dz,o);COL.push({x1:2.1,z1:-2.35,x2:3.7,z2:-1.45});
+  HOME.table={x:2.9,z:-1.9};
+  // 복도 · 현관 · 중문
+  const jm=std({color:0x3a3d42,roughness:.4,metalness:.4});box(.06,2.2,.08,jm,-2.15,1.1,4.6,o);box(.06,2.2,.08,jm,-.95,1.1,4.6,o);box(1.25,.06,.08,jm,-1.55,2.18,4.6,o);const jg=new THREE.Mesh(new THREE.PlaneGeometry(1.15,2.1),glassM);jg.position.set(-1.55,1.1,4.6);H.add(jg);COL.push({x1:-2.2,z1:4.55,x2:-.95,z2:4.65});
+  box(.05,2.2,.08,jm,1.15,1.1,4.6,o);// the other jamb; the open half is the way in
+  box(.38,2.25,1.35,M.gloss,1.0,1.125,5.3,{...o,col:'home'});box(.01,2.0,.01,M.dark,.8,1.1,5.3,o);
+  const door=new THREE.Group();door.position.set(-1.4,0,5.98);H.add(door);box(.9,2.1,.06,std({color:0x6e7175,metalness:.4,roughness:.45}),.45,1.05,0,{parent:door});box(.06,.16,.05,M.dark,.78,1.05,-.05,{parent:door});HOME.door=door;HOME.doorA=0;HOME.doorT=0;
+  box(.18,.12,.02,std({color:0x111418,emissive:0x1c3a5a,emissiveIntensity:.8,roughness:.3}),-2.14,1.45,3.9,{...o,cast:false}).rotation.y=Math.PI/2;
+  HOME.shoes=[];for(const [x,z,r] of [[-.2,5.35,.2],[.12,5.45,-.15]]){const s=new THREE.Group();s.position.set(x,0,z);s.rotation.y=r;H.add(s);box(.11,.08,.28,std({color:0xf0f0f0,roughness:.6}),0,.045,0,{parent:s,r:.03});box(.115,.025,.29,M.dark,0,.012,0,{parent:s});s.userData.chew=0;HOME.shoes.push(s);}
+  HOME.hook=V(.78,1.3,4.7);const leashCoil=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,16),std({color:0xd23b3b,roughness:.6}));leashCoil.position.copy(HOME.hook);H.add(leashCoil);HOME.leashCoil=leashCoil;
+  // 화장실 (seen through the open door) and slippers
+  box(.45,.42,.6,M.white,3.25,.21,3.8,{...o,r:.08});box(.55,.15,.42,M.white,1.6,.85,1.65,{...o,r:.05});box(.5,.7,.02,std({color:0xcfd8de,metalness:.9,roughness:.05}),1.6,1.5,1.47,o);
+  for(const dz of [-.08,.08])box(.11,.03,.26,std({color:0x6aa0c8,roughness:.6}),1.55,.015,2.4+dz,o);
+  // 안방: queen bed (head to the west wall), side table, wardrobe
+  const bedTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#f3efe8';g.fillRect(0,0,w,h);g.strokeStyle='rgba(190,180,165,.5)';g.lineWidth=2;for(let i=0;i<w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();}});
+  box(2.1,.3,1.65,M.oak,-4.95,.18,3.3,{...o,col:'bed'});box(2.05,.22,1.6,std({color:0xfbfaf7,roughness:.9}),-4.95,.44,3.3,{...o,r:.06});box(1.35,.08,1.66,std({map:bedTex,roughness:.95}),-4.45,.58,3.3,{...o,r:.04});
+  for(const dz of [-.38,.38])box(.38,.12,.55,M.white,-5.75,.6,3.3+dz,{...o,r:.05});box(.08,1.0,1.75,std({color:0xd9cdbf,roughness:.9}),-5.97,.7,3.3,o);
+  HOME.bed={x:-4.95,z:3.3,top:.56,x1:-6,z1:2.48,x2:-3.9,z2:4.12};
+  box(3.3,2.3,.6,M.gloss,-4.3,1.15,5.68,{...o,col:'home'});for(let x=-5.6;x<-2.7;x+=.82)box(.01,2.1,.01,std({color:0xdddddd}),x,1.15,5.37,o);
+  // bowls on a mat by the kitchen, the pee pad in the hallway by the bathroom
+  box(.95,.012,.5,std({color:0x8fb39a,roughness:.9}),.95,.006,.55,{...o,cast:false});
   const bowlG=new THREE.LatheGeometry([V(.0,0),V(.12,0),V(.14,.02),V(.15,.07),V(.13,.075),V(.11,.02),V(0,.02)].map(p=>new THREE.Vector2(p.x,p.y)),28);
-  HOME.foodBowl=new THREE.Mesh(bowlG,std({color:0xc0392b,roughness:.4}));HOME.foodBowl.position.set(2.9,0,1.2);H.add(HOME.foodBowl);
-  HOME.waterBowl=new THREE.Mesh(bowlG,M.steel);HOME.waterBowl.position.set(2.9,0,1.72);H.add(HOME.waterBowl);
+  HOME.foodBowl=new THREE.Mesh(bowlG,std({color:0xf2b8c6,roughness:.35}));HOME.foodBowl.position.set(.7,0,.55);H.add(HOME.foodBowl);HOME.waterBowl=new THREE.Mesh(bowlG,M.steel);HOME.waterBowl.position.set(1.2,0,.55);H.add(HOME.waterBowl);
   HOME.kibble=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.012,0),std({color:0x8a5a2b,roughness:.8}),90);{const m=new THREE.Matrix4();for(let i=0;i<90;i++){const a=rnd(0,6.28),r=Math.sqrt(Math.random())*.1;m.makeTranslation(Math.cos(a)*r,.025+Math.random()*.035*(1-r/.1),Math.sin(a)*r);HOME.kibble.setMatrixAt(i,m);}}HOME.kibble.position.copy(HOME.foodBowl.position);H.add(HOME.kibble);
-  HOME.water=new THREE.Mesh(new THREE.CircleGeometry(.125,24),new THREE.MeshPhysicalMaterial({color:0x9fd3f0,transparent:true,opacity:.7,roughness:.05}));HOME.water.rotation.x=-Math.PI/2;HOME.water.position.set(2.9,.055,1.72);H.add(HOME.water);
-  // pee pad: white sheet with a blue border; wet spots are painted on its texture
+  HOME.water=new THREE.Mesh(new THREE.CircleGeometry(.125,24),new THREE.MeshPhysicalMaterial({color:0x9fd3f0,transparent:true,opacity:.7,roughness:.05}));HOME.water.rotation.x=-Math.PI/2;HOME.water.position.set(1.2,.055,.55);H.add(HOME.water);
   HOME.padC=document.createElement('canvas');HOME.padC.width=HOME.padC.height=256;HOME.padT=new THREE.CanvasTexture(HOME.padC);HOME.padT.colorSpace=THREE.SRGBColorSpace;
-  HOME.pad=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),std({map:HOME.padT,roughness:.95}));HOME.pad.rotation.x=-Math.PI/2;HOME.pad.position.set(.8,.008,4.2);HOME.pad.receiveShadow=true;H.add(HOME.pad);
-  // dog cushion, toys
-  const cush=new THREE.Mesh(new THREE.TorusGeometry(.36,.12,10,28),std({color:0x9a6f4f,roughness:1}));cush.rotation.x=-Math.PI/2;cush.position.set(2.3,.1,-4.1);cush.castShadow=true;H.add(cush);const cb=new THREE.Mesh(new THREE.CircleGeometry(.38,24),std({color:0xe7d6be,roughness:1}));cb.rotation.x=-Math.PI/2;cb.position.set(2.3,.05,-4.1);H.add(cb);HOME.cush=V(2.3,0,-4.1);
-  HOME.ball=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),std({color:0x9be03a,roughness:.7}));HOME.ball.position.set(.4,.045,-1.9);HOME.ball.castShadow=true;H.add(HOME.ball);
-  // ceiling light
-  HOME.lamp=new THREE.PointLight(0xfff1dc,0,12,1.6);HOME.lamp.position.set(.2,2.2,-.5);H.add(HOME.lamp);box(.5,.06,.5,std({color:0xffffff,emissive:0xfff3dd,emissiveIntensity:0}),.2,2.42,-.5,{...o,cast:false});HOME.lampShade=H.children[H.children.length-1];
-  HOME.bathLamp=new THREE.PointLight(0xffffff,0,5,2);HOME.bathLamp.position.set(2.8,2.2,3.8);H.add(HOME.bathLamp);
-  HOME.bounds={x1:-3.95,z1:-4.95,x2:3.95,z2:4.95};}
+  HOME.pad=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),std({map:HOME.padT,roughness:.95}));HOME.pad.rotation.x=-Math.PI/2;HOME.pad.position.set(.45,.008,3.55);HOME.pad.receiveShadow=true;H.add(HOME.pad);
+  // dog cushion by the sofa
+  const cush=new THREE.Mesh(new THREE.TorusGeometry(.3,.1,10,28),std({color:0xe3cfc0,roughness:1}));cush.rotation.x=-Math.PI/2;cush.position.set(-.55,.09,.55);cush.castShadow=true;H.add(cush);const cb=new THREE.Mesh(new THREE.CircleGeometry(.32,24),std({color:0xf4ece4,roughness:1}));cb.rotation.x=-Math.PI/2;cb.position.set(-.55,.04,.55);H.add(cb);HOME.cush=V(-.55,0,.55);
+  HOME.ball=new THREE.Group();H.add(HOME.ball);HOME.ball.position.set(-2.6,0,-2.9);
+  // lights: living LED, kitchen pendant, bedroom
+  HOME.lamps=[];for(const [x,z,i] of [[-3,-1.4,1],[3,-1.8,.8],[-4.2,3.6,.6]]){const l=new THREE.PointLight(0xfff3e2,0,10,1.6);l.position.set(x,2.15,z);l.userData.i=i;H.add(l);HOME.lamps.push(l);}
+  HOME.lampShade=box(1.2,.04,1.2,std({color:0xffffff,emissive:0xfff3dd,emissiveIntensity:0}),-3,WH-.02,-1.4,{...o,cast:false});for(const [x,z] of [[-1,3],[0,4],[2.4,2.8],[-.5,5.2],[4.5,-3.5],[1.5,-3.5]]){const d=new THREE.Mesh(new THREE.CircleGeometry(.06,16),std({color:0xffffff,emissive:0xfff3dd,emissiveIntensity:.6}));d.rotation.x=Math.PI/2;d.position.set(x,WH-.005,z);H.add(d);}
+  HOME.lamp=HOME.lamps[0];HOME.bathLamp=new THREE.PointLight(0xffffff,0,4,2);HOME.bathLamp.position.set(2.4,2.1,2.8);H.add(HOME.bathLamp);
+  HOME.bounds={x1:-5.95,z1:-4.95,x2:5.95,z2:5.95};
+  // Poly Haven pieces (CC0) load in the background
+  (async()=>{try{
+    place(await phModel('modern_wooden_cabinet'),-5.68,0,-1.1,Math.PI/2,.95);
+    const p2=await phModel('potted_plant_02');place(p2,-.25,0,-4.45,0,1.7);place(p2.clone(),5.55,.9,-4.6,0,.45);
+    place(await phModel('potted_plant_04'),-5.7,.68,-.35,0,1.2);
+    const pil=await phModel('throw_pillows_01');place(pil,-1.62,.5,-1.1,-Math.PI/2,.9);
+    const ch=await phModel('dining_chair_02');for(const [x,z,r] of [[2.5,-2.75,0],[3.3,-2.75,0],[2.5,-1.05,Math.PI],[3.3,-1.05,Math.PI]]){place(ch.clone(),x,0,z,r,1);COL.push({x1:x-.22,z1:z-.22,x2:x+.22,z2:z+.22});}
+    const lp=await phModel('modern_ceiling_lamp_01');place(lp,2.9,WH-.95,-1.9,0,1);
+    const ck=await phModel('wall_clock');place(ck,2.4,1.75,-4.9,0,1);
+    place(await phModel('side_table_01'),-5.7,0,4.55,0,.85);place(await phModel('standing_picture_frame_01'),-5.7,.48,4.55,Math.PI/2,1.2);
+    const duck=await phModel('rubber_duck_toy');duck.scale.setScalar(.42);HOME.ball.add(duck);
+  }catch(e){console.warn('props',e);}})();}
+
 function drawPad(){const g=HOME.padC.getContext('2d'),w=256;g.fillStyle='#4f8fd6';g.fillRect(0,0,w,w);g.fillStyle='#fbfbfb';g.fillRect(14,14,w-28,w-28);g.strokeStyle='rgba(120,160,210,.35)';g.lineWidth=2;for(let i=24;i<w-14;i+=16){g.beginPath();g.moveTo(i,14);g.lineTo(i-10,w-14);g.stroke();}
   for(const s of T.pad.spots){const gr=g.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);gr.addColorStop(0,`rgba(214,180,40,${.55*s.a})`);gr.addColorStop(.7,`rgba(214,180,40,${.32*s.a})`);gr.addColorStop(1,'rgba(214,180,40,0)');g.fillStyle=gr;g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();}
   HOME.padT.needsUpdate=true;}
@@ -308,21 +404,21 @@ function buildStreet(){const G=new THREE.Group();S.add(G);ST.g=G;G.visible=false
     c.position.set(OX+rnd(-5,75),-.12,i%2?4.0:7.0);c.userData.v=(i%2?1:-1)*rnd(7,11);G.add(c);ST.cars.push(c);}}
 /* ---------- lights / sky ---------- */
 const hemi=new THREE.HemisphereLight(0xdfe9ff,0x5a4a3a,.55);S.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff2dc,1.4);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:40});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;S.add(sun);S.add(sun.target);
+const sun=new THREE.DirectionalLight(0xfff2dc,1.4);sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:40});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;S.add(sun);S.add(sun.target);
 let lastDayBand=-1;
 function dayLight(){const m=T.clock%1440;const day=m<360?0:m<420?(m-360)/60:m<1080?1:m<1170?1-(m-1080)/90:0;// 0 night … 1 day
   const band=day>.5?2:day>.15?1:0;if(band!==lastDayBand){lastDayBand=band;drawCity(day);}
   const out=T.loc==='walk';const c=new THREE.Color().setHSL(.58,.45,lerp(.05,.72,day));S.background=c;
-  sun.intensity=lerp(.05,out?1.7:1.2,day);sun.color.setHSL(.09,lerp(.2,.7,1-day),.8);hemi.intensity=lerp(out?.25:.12,.6,day);
-  const lampOn=T.loc==='home'&&HOME.lampOn;HOME.lamp.intensity=lampOn?(LOW?14:18):0;HOME.lampShade.material.emissiveIntensity=lampOn?1:0;
+  sun.intensity=lerp(.05,out?1.7:1.5,day);sun.color.setHSL(.09,lerp(.2,.7,1-day),.8);hemi.intensity=lerp(out?.25:.18,out?.6:.95,day);
+  const lampOn=T.loc==='home'&&HOME.lampOn;HOME.lamps.forEach(l=>l.intensity=lampOn?(LOW?12:16)*l.userData.i:0);HOME.lampShade.material.emissiveIntensity=lampOn?1:0;
   HOME.tv.material.color.setHex(T.tvOn?(((performance.now()/700)|0)%3===0?0x3a5a8a:0x5a7aa0):0x0a0a0c);
   $('nightV').style.opacity=(1-day)*(lampOn?.25:.8);S.environmentIntensity=lerp(.12,.55,day)+(lampOn?.2:0);
-  const fp=T.loc==='walk'?D.pos:V(0,0,-1);sun.position.set(fp.x+6,12,fp.z-9);sun.target.position.copy(fp);}
+  const fp=T.loc==='walk'?D.pos:V(-1,0,-1);sun.position.set(fp.x+5,11,fp.z-10);sun.target.position.copy(fp);}
 /* ================= state ================= */
 let mode='title',paused=false,READY=false;let D=null,O=null,DOG2=null,MAN=null,CAT=null;let MODEL={};
 const T={day:1,clock:420,loc:'home',ff:1,name:'콩이',g:'m',today:[],needs:{hun:.35,thi:.3,pee:.25,poo:.2,slp:.15,lon:.1},pad:{uses:0,poo:0,spots:[]},bowl:{food:0,water:.6},messes:[],act:null,choice:null,carry:null,onBed:false,camYaw:0,camPitch:.32,lookT:0,runT:0,stats:{}};
-const NODES={bed:V(-2.45,0,-3.4),center:V(.6,0,.2),kitchen:V(2.9,0,.1),bowls:V(2.35,0,1.45),padN:V(.85,0,3.25),bathDoor:V(1.25,0,3.45),bathIn:V(2.7,0,3.9),hall:V(-1.1,0,3.3),doorIn:V(-3.1,0,4.25),window:V(.5,0,-4.2),table:V(-1.4,0,.15),cush:V(1.6,0,-3.4),out:V(-3.1,0,5.9)};
-const EDGES=[['bed','center'],['bed','window'],['bed','table'],['center','kitchen'],['center','window'],['center','table'],['center','padN'],['center','hall'],['kitchen','bowls'],['bowls','padN'],['padN','bathDoor'],['bathDoor','bathIn'],['padN','hall'],['hall','doorIn'],['table','hall'],['center','cush'],['window','cush'],['doorIn','out']];
+const NODES={bed:V(-3.55,0,2.85),mIn:V(-2.75,0,2.35),hallW:V(-1.6,0,2.35),hall:V(-.7,0,3.2),padN:V(.45,0,2.75),bathDoor:V(.85,0,2.4),bathIn:V(2.3,0,2.6),jm:V(-.1,0,4.6),doorIn:V(-.95,0,5.35),out:V(-.95,0,6.8),L0:V(.1,0,1.0),bowls:V(.95,0,.05),table:V(2.9,0,-.65),kitchen:V(3.4,0,-3.85),mid:V(-.6,0,-2.9),window:V(-2.5,0,-4.3),sofaS:V(-1.5,0,.75),tvA:V(-4.4,0,.8),cush:V(-.2,0,.2)};
+const EDGES=[['bed','mIn'],['mIn','hallW'],['hallW','hall'],['hallW','L0'],['hall','padN'],['padN','bathDoor'],['bathDoor','bathIn'],['hall','jm'],['jm','doorIn'],['doorIn','out'],['hall','L0'],['L0','bowls'],['L0','table'],['table','kitchen'],['L0','mid'],['mid','window'],['mid','table'],['L0','sofaS'],['sofaS','tvA'],['L0','cush']];
 const ADJ={};for(const [a,b] of EDGES){(ADJ[a]=ADJ[a]||[]).push(b);(ADJ[b]=ADJ[b]||[]).push(a);}
 function nearestNode(p){let best=null,bd=1e9;for(const k in NODES){if(k==='out'||k==='bathIn')continue;const d=Math.hypot(NODES[k].x-p.x,NODES[k].z-p.z);if(d<bd){bd=d;best=k;}}return best;}
 function route(from,to){const prev={},q=[from],seen=new Set([from]);while(q.length){const n=q.shift();if(n===to)break;for(const m of ADJ[n]||[])if(!seen.has(m)){seen.add(m);prev[m]=n;q.push(m);}}const path=[];let n=to;while(n&&n!==from){path.unshift(n);n=prev[n];}return path.map(k=>NODES[k].clone());}
@@ -342,7 +438,7 @@ function ownerUpdate(dt){const P=O.P;if(!O.home&&!O.walking){P.root.visible=fals
     else if(c.k==='anim'){key=c.a;if(c.t>=c.d)O.cur=null;}
     else if(c.k==='face'){const p=typeof c.p==='function'?c.p():c.p;P.yaw+=angTo(P.yaw,Math.atan2(p.x-P.pos.x,p.z-P.pos.z))*Math.min(1,dt*8);key='idle';if(c.t>.5)O.cur=null;}}
   else key=O.idleKey||'idle';
-  if(O.lying){play(P,O.idleKey||'breathe');P.mixer.update(dt);P.root.position.set(HOME.bed.x+.05,HOME.bed.top+.12,HOME.bed.z+.92);P.root.rotation.set(-Math.PI/2,0,0,'YXZ');P.root.updateMatrixWorld(true);}
+  if(O.lying){play(P,O.idleKey||'breathe');P.mixer.update(dt);P.root.position.set(HOME.bed.x2-.15,HOME.bed.top+.12,HOME.bed.z);P.root.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ');P.root.updateMatrixWorld(true);}
   else{base(P,key,dt);}
   bubbleUpdate(P,dt);}
 /* ---------- dog sounds & thoughts ---------- */
@@ -396,8 +492,8 @@ function scolded(){note('scolded');T.needs.lon=Math.min(1,T.needs.lon+.15);if(!T
 function treat(){if(!O.home)return;const t=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.08,4,8),std({color:0xe8d6b0,roughness:.7}));t.rotation.z=Math.PI/2;t.position.copy(D.nose(V())).setY(.02);HOME.g.add(t);setTimeout(()=>{busy('treat',1.6,{anim:'Eating',onEnd:()=>{HOME.g.remove(t);crunch();treatSnd();T.needs.hun=Math.max(0,T.needs.hun-.05);note('treat');}});},700);}
 /* ---------- fetch ---------- */
 function ballInMouth(){T.carry='ball';}
-function throwBall(){const P=O.P;const from=wp(P.B.RHand);let to;for(let i=0;i<20;i++){to=V(rnd(-2.5,2.8),0,rnd(-3.5,2.2));if(!COL.some(c=>(c.zone||'home')==='home'&&to.x>c.x1-.2&&to.x<c.x2+.2&&to.z>c.z1-.2&&to.z<c.z2+.2))break;}
-  T.ballFly={a:from,b:to.setY(.045),t:0};T.carry=null;ownerSay(pick(['가져와~!','옛다!','물어와 {n}!']),1600);}
+function throwBall(){const P=O.P;const from=wp(P.B.RHand);let to;for(let i=0;i<20;i++){to=V(rnd(-4.5,2),0,rnd(-4.2,1.1));if(!COL.some(c=>(c.zone||'home')==='home'&&to.x>c.x1-.2&&to.x<c.x2+.2&&to.z>c.z1-.2&&to.z<c.z2+.2))break;}
+  T.ballFly={a:from,b:to.setY(0),t:0};T.carry=null;ownerSay(pick(['가져와~!','옛다!','물어와 {n}!']),1600);}
 /* ---------- other people's reactions ---------- */
 function ownerRinse(p){O.waitT=Math.max(O.waitT||0,5);setTimeout(()=>{if(!O.walking)return;ownerSay('물 뿌려줄게~ (쪼르르)',2000);play(O.P,'drink',{once:true});noise(1.6,2000,'bandpass',.07,.2);note('rinse');},1200);}
 function ownerBag(m){O.waitT=Math.max(O.waitT||0,6);setTimeout(()=>{if(!O.walking)return;ownerSay('봉투 봉투… (부스럭)',2000);play(O.P,'crouch',{once:true});noise(.8,3000,'highpass',.1,.3);setTimeout(()=>{m.g.parent&&m.g.parent.remove(m.g);note('poobag');},1800);},1500);}
@@ -437,7 +533,7 @@ function startWalk(){const f=$('fade');f.classList.add('on');O.q.length=0;O.cur=
     note('walk');think('🦮 산책이다!!!');f.classList.remove('on');},550);}
 function endWalk(){const f=$('fade');f.classList.add('on');setTimeout(()=>{T.loc='home';HOME.g.visible=true;ST.g.visible=false;O.walking=false;O.leashed=false;if(leashMesh){S.remove(leashMesh);leashMesh=null;}if(leash2){S.remove(leash2);leash2=null;}
     MAN.root.visible=false;DOG2.root.visible=false;if(T.carry==='bone')T.carry=null;
-    O.P.pos.copy(NODES.doorIn);O.at='doorIn';O.P.yaw=Math.PI;D.pos.set(-2.7,0,3.7);D.yaw=Math.PI*.9;T.camYaw=D.yaw+Math.PI;f.classList.remove('on');
+    O.P.pos.copy(NODES.doorIn);O.at='doorIn';O.P.yaw=Math.PI;D.pos.set(-.4,0,4.95);D.yaw=Math.PI;T.camYaw=D.yaw+Math.PI;f.classList.remove('on');
     oq(face(()=>D.pos),say('발 닦자~ {n}',1.6),anim('crouch',2.6,{once:true}),fn(()=>{note('paws');HOME.leashCoil.visible=true;O.hasLeash=false;}),say('산책 재밌었지~?',1.5));busy('paws',3,{pose:'sit',anim:'Idle'});},550);}
 const BONE=new THREE.Mesh(new THREE.CapsuleGeometry(.02,.1,4,8),std({color:0xe6d2b0,roughness:.7}));BONE.rotation.z=Math.PI/2;BONE.castShadow=true;
 function buildCat(){const g=new THREE.Group();const fur=std({color:0x3b3b40,roughness:.9}),wh=std({color:0xeeeeee,roughness:.9});const b=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.22,4,10),fur);b.rotation.z=Math.PI/2;b.position.y=.14;g.add(b);
@@ -490,7 +586,7 @@ const KEY={};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='
 function collideDog(p,r){const home=T.loc==='home';for(const c of COL){const z=c.zone||'home';if(home?z==='st':z!=='st')continue;if(z==='bed'&&T.onBed)continue;const cx=clamp(p.x,c.x1,c.x2),cz=clamp(p.z,c.z1,c.z2);const dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);if(d<r){if(d>1e-4){p.x=cx+dx/d*r;p.z=cz+dz/d*r;}else{p.z=c.z2+r;}}}
   const b=home?HOME.bounds:ST.bounds;p.x=clamp(p.x,b.x1+r,b.x2-r);p.z=clamp(p.z,b.z1+r,b.z2-r);
   if((O.home&&!O.hidden&&!O.lying&&home)||(O.walking&&!home)){const dx=p.x-O.P.pos.x,dz=p.z-O.P.pos.z,d=Math.hypot(dx,dz);if(d<.32&&d>1e-4){p.x=O.P.pos.x+dx/d*.32;p.z=O.P.pos.z+dz/d*.32;}}}
-const inBed=p=>p.x>-3.95&&p.x<-2.8&&p.z>-4.95&&p.z<-2.98;
+const inBed=p=>p.x>HOME.bed.x1&&p.x<HOME.bed.x2&&p.z>HOME.bed.z1&&p.z<HOME.bed.z2;
 function dogControl(dt){const a=T.act;let mv=V();
   if(a){a.t+=dt;if(a.tick)a.tick(dt,a);if(a.dur<99&&a.t>=a.dur)endAct();}
   else{let jx=0,jy=0;if(WIN.joy){jx=clamp((WIN.joy.x-WIN.joy.x0)/50,-1,1);jy=clamp((WIN.joy.y-WIN.joy.y0)/50,-1,1);const k=$('joyK');k.style.transform=`translate(${jx*28}px,${jy*28}px)`;}
@@ -511,12 +607,12 @@ function dogControl(dt){const a=T.act;let mv=V();
   let hy=0;if(nearO&&!a){const ang=Math.atan2(O.P.pos.x-D.pos.x,O.P.pos.z-D.pos.z);hy=clamp(angTo(D.yaw,ang),-.8,.8);}D.head.yaw=lerp(D.head.yaw,hy,Math.min(1,dt*4));D.head.pitch=lerp(D.head.pitch,0,Math.min(1,dt*4));
   dogUpdate(D,dt,performance.now()/1000);
   // carried things
-  if(T.carry==='ball'){D.nose(HOME.ball.position);}else if(T.ballFly){const f=T.ballFly;f.t+=dt*1.4;const k=Math.min(1,f.t);HOME.ball.position.lerpVectors(f.a,f.b,k);HOME.ball.position.y=lerp(f.a.y,.045,k)+Math.sin(k*Math.PI)*.9;if(k>=1){T.ballFly=null;noise(.08,600,'lowpass',.3);}}}
+  if(T.carry==='ball'){D.nose(HOME.ball.position);HOME.ball.position.y-=.05;HOME.ball.rotation.y=D.yaw;}else if(T.ballFly){const f=T.ballFly;f.t+=dt*1.4;const k=Math.min(1,f.t);HOME.ball.position.lerpVectors(f.a,f.b,k);HOME.ball.position.y=lerp(f.a.y,0,k)+Math.sin(k*Math.PI)*.9;HOME.ball.rotation.x+=dt*8;if(k>=1)HOME.ball.rotation.x=0;if(k>=1){T.ballFly=null;noise(.08,600,'lowpass',.3);}}}
 function camUpdate(dt){const lk=WIN.look;if(lk){T.camYaw-=(lk.x-lk.lx)*.008;T.camPitch=clamp(T.camPitch+(lk.y-lk.ly)*.005,.05,1.1);lk.lx=lk.x;lk.ly=lk.y;T.lookT=1.6;}else T.lookT-=dt;
   if(T.lookT<=0&&D.vel>.3&&!T.act)T.camYaw+=angTo(T.camYaw,D.yaw+Math.PI)*Math.min(1,dt*1.6);
-  const tg=D.pos.clone().add(V(0,.42+(T.onBed?.0:0),0));let dist=T.loc==='walk'?2.6:1.75;const dir=V(Math.sin(T.camYaw)*Math.cos(T.camPitch),Math.sin(T.camPitch),Math.cos(T.camYaw)*Math.cos(T.camPitch));
+  const tg=D.pos.clone().add(V(0,.3,0));let dist=T.loc==='walk'?2.3:1.45;const dir=V(Math.sin(T.camYaw)*Math.cos(T.camPitch),Math.sin(T.camPitch),Math.cos(T.camYaw)*Math.cos(T.camPitch));
   const cp=tg.clone().addScaledVector(dir,dist);
-  if(T.loc==='home'){cp.x=clamp(cp.x,-3.8,3.8);cp.z=clamp(cp.z,-4.8,4.8);cp.y=Math.min(cp.y,2.25);const inBath=q=>q.x>1.65&&q.z>2.65;if(inBath(cp)&&!inBath(D.pos)){if(cp.x-1.55<cp.z-2.55)cp.x=1.5;else cp.z=2.5;}
+  if(T.loc==='home'){const dr=roomOf(D.pos);for(let i=0;i<10&&roomOf(cp)!==dr;i++){cp.lerp(tg,.2);}cp.x=clamp(cp.x,-5.85,5.85);cp.z=clamp(cp.z,-4.85,5.85);cp.y=Math.min(cp.y,2.2);
     // never end up inside the dog: if the wall pushed us too close, rise above it
     const hd=Math.hypot(cp.x-tg.x,cp.z-tg.z);if(hd<.8)cp.y=Math.max(cp.y,tg.y+1.1-hd*.6);}
   // the owner standing between the camera and the dog: look down over her shoulder instead
@@ -532,16 +628,16 @@ function acts(){const A=[];const N=T.needs,home=T.loc==='home',p=D.pos;if(T.act)
     if(O.calling&&d2(O.P.pos)<1.4)A.push(['🦮 줄 매기',()=>{clipLeash();setTimeout(startWalk,800);}]);
     if(d2(HOME.foodBowl.position)<.55)A.push(T.bowl.food>.01?['🍖 사료 먹기',eat]:['🥣 빈 그릇 핥기',()=>{busy('lick',2,{anim:'Eating'});note('empty');if(T.forgot)note('forgot');think('🥣 …텅 비었다');}]);
     if(d2(HOME.waterBowl.position)<.55)A.push(T.bowl.water>.02?['💧 물 마시기',drink]:['🥣 빈 물그릇',()=>{busy('lick',1.6,{anim:'Eating'});think('💧 물이 없어…');}]);
-    if(T.carry==='ball'&&O.home&&!O.sleeping&&d2(O.P.pos)<1.5)A.push(['⚽ 공 갖다 주기',()=>{T.carry=null;HOME.ball.position.copy(D.nose(V())).setY(.045);const P=O.P;oq(face(()=>D.pos),anim('crouch',1.1,{once:true}),fn(()=>{T.fetchN=(T.fetchN||0)+1;if(T.fetchN>=2)note('fetch');throwBall();}));}]);
-    else if(T.carry==='ball')A.push(['⚽ 내려놓기',()=>{T.carry=null;HOME.ball.position.copy(D.nose(V())).setY(.045);}]);
-    else if(!T.ballFly&&d2(HOME.ball.position)<.45)A.push(['⚽ 공 물기',()=>{ballInMouth();note('ball');}]);
+    if(T.carry==='ball'&&O.home&&!O.sleeping&&d2(O.P.pos)<1.5)A.push(['⚽ 공 갖다 주기',()=>{T.carry=null;HOME.ball.position.copy(D.nose(V())).setY(0);const P=O.P;oq(face(()=>D.pos),anim('crouch',1.1,{once:true}),fn(()=>{T.fetchN=(T.fetchN||0)+1;if(T.fetchN>=2)note('fetch');throwBall();}));}]);
+    else if(T.carry==='ball')A.push(['🦆 내려놓기',()=>{T.carry=null;HOME.ball.position.copy(D.nose(V())).setY(0);}]);
+    else if(!T.ballFly&&d2(HOME.ball.position)<.5)A.push(['🦆 삑삑이 물기',()=>{ballInMouth();note('ball');}]);
     if(O.home&&!O.hidden&&!O.sleeping&&d2(O.P.pos)<1.4){
       A.push(['🥺 낑낑대기',()=>{whine();busy('beg',2,{pose:'beg',anim:'Idle'});note('beg');setTimeout(()=>begAnswer(),900);}]);
       A.push(['🐾 배 보여주기',()=>{busy('belly',4.5,{pose:'belly',anim:'Idle'});oq(face(()=>D.pos),anim('crouch',3,{once:true}));setTimeout(()=>{ownerSay(pick(['아이구 시원해~?','배 만져줄게~ 쓰담쓰담','{n} 배 말랑말랑~']),2200);note('belly');T.needs.lon=Math.max(0,T.needs.lon-.35);},800);}]);}
-    if(d2(V(-3.1,0,4.25))<1.1&&!O.home)A.push(['🚪 문 앞에서 기다리기',()=>{busy('waitdoor',99,{pose:'lie',anim:'Idle',ts:.5,ff:true});note('waitdoor');note('alone');think('🚪 …언제 오지');}]);
+    if(d2(NODES.doorIn)<1.0&&!O.home)A.push(['🚪 문 앞에서 기다리기',()=>{busy('waitdoor',99,{pose:'lie',anim:'Idle',ts:.5,ff:true});note('waitdoor');note('alone');think('🚪 …언제 오지');}]);
     for(const s of HOME.shoes)if(!s.userData.chew&&d2(s.position)<.5){A.push(['👟 신발 물어뜯기',()=>chewShoe(s)]);break;}
-    if(p.z<-4.1&&p.x>-1.4&&p.x<2.4)A.push(['🪟 창밖 보기',()=>{D.yaw=Math.PI;busy('window',10,{pose:'beg',anim:'Idle',tick:(dt,a)=>{if(!a.bird&&a.t>2.5&&Math.random()<.5){a.bird=1;spawnBird();}}});note('window');}]);
-    if(!T.onBed&&p.x>-4&&p.x<-2.5&&p.z>-5&&p.z<-2.7)A.push(['🛏️ 침대에 올라가기',()=>{busy('jump',.7,{anim:'Jump_ToIdle',onEnd:()=>{T.onBed=true;D.pos.set(clamp(D.pos.x,-3.8,-2.95),HOME.bed.top,clamp(D.pos.z,-4.8,-3.1));note('bed');bedReact();}});}]);}
+    if(p.z<-4.4&&p.x<.5)A.push(['🪟 베란다 밖 보기',()=>{D.yaw=Math.PI;busy('window',10,{pose:'beg',anim:'Idle',tick:(dt,a)=>{if(!a.bird&&a.t>2.5&&Math.random()<.5){a.bird=1;spawnBird();}}});note('window');}]);
+    if(!T.onBed&&p.x>HOME.bed.x1-.4&&p.x<HOME.bed.x2+.45&&p.z>HOME.bed.z1-.45&&p.z<HOME.bed.z2+.45)A.push(['🛏️ 침대에 올라가기',()=>{busy('jump',.7,{anim:'Jump_ToIdle',onEnd:()=>{T.onBed=true;D.pos.set(clamp(D.pos.x,HOME.bed.x1+.3,HOME.bed.x2-.2),HOME.bed.top,clamp(D.pos.z,HOME.bed.z1+.2,HOME.bed.z2-.2));note('bed');bedReact();}});}]);}
   else{
     if(T.met&&DOG2.root.visible&&Math.hypot(DOG2.pos.x-p.x,DOG2.pos.z-p.z)<2.8)A.push(['🐕 냄새 인사',()=>{const q=DOG2.butt(V());D.yaw=Math.atan2(q.x-p.x,q.z-p.z);busy('sniff',3,{anim:'Idle_2_HeadLow',onEnd:()=>{note('buttsniff');think(pick(['🐕 …사료 바꿨구나','🐕 …이 형 착하다','🐕 (킁킁) 백구 형 냄새 기억했다']));}});sniffSnd();O.waitT=Math.max(O.waitT,3);}]);
     if(CAT.on&&!CAT.fl&&Math.hypot(CAT.g.position.x-p.x,CAT.g.position.z-p.z)<4)A.push(['🐈 고양이 보고 짖기',()=>bark(3)]);
@@ -557,9 +653,9 @@ function begAnswer(){if(!O.home||O.sleeping)return;O.q.length=0;O.cur=null;const
   if(T.bowl.water<.05){oq(say('물 없구나! 잠깐만~',1.4),goto('bowls'),anim('crouch',1.8,{once:true}),fn(()=>{T.bowl.water=1;HOME.water.visible=true;HOME.water.scale.setScalar(1);HOME.water.position.y=.055;}));return;}
   if(T.needs.pee>.6&&padDirty()){oq(say('아 패드 갈아줄게~',1.4),...tidyTasks(true));return;}
   if(!O.lying)oq(face(()=>D.pos),anim('crouch',2,{once:true}));oq(say(pick(['왜~ {n}?','심심해? 쓰담쓰담~','아이구 착하다~']),1.6));setTimeout(()=>{note('pet');T.needs.lon=Math.max(0,T.needs.lon-.25);},1200);}
-function bedReact(){if(!O.home||O.sleeping)return;if(O.lying){setTimeout(()=>ownerSay('같이 누울까~?',1800),600);return;}if(Math.random()<.6)setTimeout(()=>{if(!T.onBed)return;ownerSay('{n}! 침대 올라오지 마~',2000);note('offbed');oq(goto('bed'),anim('crouch',1.4,{once:true}),fn(()=>{if(T.onBed){T.onBed=false;D.pos.set(-2.55,0,-3.6);}}));},1500);}
+function bedReact(){if(!O.home||O.sleeping)return;if(O.lying){setTimeout(()=>ownerSay('같이 누울까~?',1800),600);return;}if(Math.random()<.6)setTimeout(()=>{if(!T.onBed)return;ownerSay('{n}! 침대 올라오지 마~',2000);note('offbed');oq(goto('bed'),anim('crouch',1.4,{once:true}),fn(()=>{if(T.onBed){T.onBed=false;D.pos.set(-3.6,0,2.9);}}));},1500);}
 const BIRD=new THREE.Group();{const b=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),std({color:0x5a4a3a}));BIRD.add(b);for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(.16,.06),std({color:0x4a3a2a,side:THREE.DoubleSide}));w.position.z=s*.08;w.rotation.x=Math.PI/2;BIRD.add(w);}BIRD.visible=false;}
-function spawnBird(){BIRD.visible=true;BIRD.userData.t=0;BIRD.position.set(-3,1.9,-6);T.birdT=6;think('🐦 새다!!');}
+function spawnBird(){BIRD.visible=true;BIRD.userData.t=0;BIRD.position.set(-6,1.9,-7.6);T.birdT=6;think('🐦 새다!!');}
 /* ================= hud ================= */
 function hud(){const N=T.needs;[['Hun','hun'],['Thi','thi'],['Pee','pee'],['Poo','poo'],['Slp','slp'],['Lon','lon']].forEach(([id,k])=>{$('b'+id).style.width=(N[k]*100).toFixed(0)+'%';$('r'+id).classList.toggle('hot',N[k]>.78);});
   const where=T.loc==='walk'?'🦮 산책 중':!O.home?'🏠 혼자 집 보는 중':O.sleeping?'🌙 주인 자는 중':'🏠 주인이랑 집';$('clock').innerHTML=`${T.day}일차 ${fmt(T.clock)}<small>${where}</small>`;
@@ -574,7 +670,7 @@ function worldUpdate(dt){const home=T.loc==='home';
     if(O.calling&&!O.leashed){T.callT+=dt;if(T.callT>9&&!O.cur&&!O.q.length){O.calling=false;oq(say('{n}~ 이리 와!',1.2),goto(D.pos.clone()),fn(()=>{clipLeash();}),goto('doorIn'),fn(()=>startWalk()));}}
     if(O.leashed&&!O.walking){const hand=wp(O.P.B.LHand);const ddx=D.pos.x-hand.x,ddz=D.pos.z-hand.z,dl=Math.hypot(ddx,ddz);if(dl>1.5){D.pos.x=hand.x+ddx/dl*1.5;D.pos.z=hand.z+ddz/dl*1.5;if(T.act&&T.act.dur>=99)endAct();if(!T.dragNote){T.dragNote=1;note('dragged');think('😵 끌려간다~');}}leashMesh=drawLeash(hand,D.collar(V()),clamp((dl-1)/.5,0,1),leashMesh);}
     HOME.doorA=lerp(HOME.doorA,HOME.doorT,Math.min(1,dt*4));HOME.door.rotation.y=HOME.doorA*1.5;
-    if(BIRD.visible){BIRD.userData.t+=dt;const t=BIRD.userData.t;BIRD.position.set(-3+t*2.2,1.9+Math.sin(t*3)*.2,-6.5);BIRD.children[1].rotation.y=Math.sin(t*30)*.6;BIRD.children[2].rotation.y=-Math.sin(t*30)*.6;if(t>4)BIRD.visible=false;}
+    if(BIRD.visible){BIRD.userData.t+=dt;const t=BIRD.userData.t;BIRD.position.set(-6+t*2.2,1.9+Math.sin(t*3)*.2,-7.6);BIRD.children[1].rotation.y=Math.sin(t*30)*.6;BIRD.children[2].rotation.y=-Math.sin(t*30)*.6;if(t>4)BIRD.visible=false;}
     // bedtime / night
     if(O.sleeping&&O.lying&&T.clock>=1380&&T.clock<1440+400&&T.act&&T.act.k==='sleep'&&!T.nightNoted){T.nightNoted=1;note('nightsleep');}
     if(T.clock>=1440+150&&!(T.act&&T.act.k==='sleep')){think('😪 너무 졸려…');if(T.act)endAct();sleep();}
@@ -593,31 +689,33 @@ function newDay(first){Object.assign(T,{clock:414,loc:'home',ff:1,today:[],act:n
 function endDay(){note('day');let days=0;try{days=(+localStorage.getItem('dog_days')||0)+1;localStorage.setItem('dog_days',days);}catch(e){}
   const seen=new Set(),lines=[];for(const l of T.today){if(seen.has(l))continue;seen.add(l);lines.push(l);}
   $('dayH').textContent=`🌙 ${T.name}의 ${T.day}일차 끝`;$('dayBox').innerHTML=(lines.length?lines.slice(-18):['(조용한 하루였다)']).map(l=>`<div>${l}</div>`).join('');$('ovDay').hidden=false;paused=true;}
-async function start(){ac();T.name=($('nameIn').value.trim()||'콩이').slice(0,6);T.g=document.querySelector('#pick button.on').dataset.g;try{localStorage.setItem('dog_name',T.name);localStorage.setItem('dog_g',T.g);}catch(e){}
+async function makePlayerDog(br){if(D&&D.breed===br)return;if(D){S.remove(D.root);if(D.tag)D.tag.remove();}const m=await loadDogModel('shiba');D=makeDog(m,br);S.add(D.root);D.pos.copy(HOME.cush);D.yaw=-2.4;setPose(D,'sleep');D.pose.w=1;}
+async function start(){ac();T.breed=document.querySelector('#pickB button.on').dataset.b;$('startBtn').disabled=true;await makePlayerDog(T.breed);$('startBtn').disabled=false;try{localStorage.setItem('dog_breed',T.breed);}catch(e){}T.name=($('nameIn').value.trim()||'콩이').slice(0,6);T.g=document.querySelector('#pick button.on').dataset.g;try{localStorage.setItem('dog_name',T.name);localStorage.setItem('dog_g',T.g);}catch(e){}
   T.day=1;newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
 function pause(){if(mode!=='world'||paused)return;paused=true;$('pStat').innerHTML=diaryHTML();$('ovPause').hidden=false;if(AC)AC.suspend();}
 function resume(){if(!paused)return;paused=false;$('ovPause').hidden=true;if(AC)AC.resume();last=performance.now();}
 function toTitle(){paused=false;['ovPause','ovDiary','ovDay'].forEach(i=>$(i).hidden=true);$('ovTitle').hidden=false;setMode('title');}
 let helpWas=false;function openHelp(){if(mode==='world'&&!paused){paused=true;helpWas=true;}$('ovHelp').hidden=false;}
 function closeHelp(){$('ovHelp').hidden=true;try{localStorage.setItem('dog_help','1');}catch(e){}if(helpWas){helpWas=false;paused=false;last=performance.now();}}
-$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('pRes').onclick=resume;$('pTi').onclick=toTitle;$('helpBtn').onclick=openHelp;$('howBtn').onclick=openHelp;$('hClose').onclick=closeHelp;
+$('startBtn').onclick=()=>start();$('pauseBtn').onclick=pause;$('pRes').onclick=resume;$('pTi').onclick=toTitle;$('helpBtn').onclick=openHelp;$('howBtn').onclick=openHelp;$('hClose').onclick=closeHelp;
 $('diaryBtn').onclick=()=>{$('diaryBox').innerHTML=diaryHTML();$('ovDiary').hidden=false;};$('dClose').onclick=()=>{$('ovDiary').hidden=true;};
 $('dNext').onclick=()=>{$('ovDay').hidden=true;T.day++;newDay(false);paused=false;last=performance.now();};$('dTi').onclick=toTitle;
 $('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').textContent=sndOn?'🔊':'🔇';};
 document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('on',x===b));});
+document.querySelectorAll('#pickB button').forEach(b=>b.onclick=async()=>{document.querySelectorAll('#pickB button').forEach(x=>x.classList.toggle('on',x===b));if(READY){T.breed=b.dataset.b;await makePlayerDog(T.breed);}});
+try{const b=localStorage.getItem('dog_breed');if(b){T.breed=b;document.querySelectorAll('#pickB button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));}}catch(e){}
 try{const n=localStorage.getItem('dog_name');if(n)$('nameIn').value=n;const g=localStorage.getItem('dog_g');if(g)document.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('on',x.dataset.g===g));const d=+localStorage.getItem('dog_days')||0;if(d)$('best').textContent=`🐾 지금까지 함께한 날: ${d}일`;}catch(e){}
 addEventListener('visibilitychange',()=>{if(document.hidden){clearWin();pause();}});
 /* ---------- loop ---------- */
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000)*(window.__ts||1);last=now;
-  if(READY&&!paused){if(mode==='world')worldUpdate(dt);else if(mode==='title'){const a=now/9000;dogUpdate(D,dt,now/1000);cam.position.set(2.3+Math.sin(a)*1.6,1.1,-2.6+Math.cos(a)*1.2);cam.lookAt(2.3,.25,-4.1);ownerUpdate(dt);dayLight();}}
+  if(READY&&!paused){if(mode==='world')worldUpdate(dt);else if(mode==='title'){const a=now/9000;dogUpdate(D,dt,now/1000);cam.position.set(-.55+Math.sin(a)*1.3,.75,.55+Math.cos(a)*1.3);cam.lookAt(-.55,.15,.55);ownerUpdate(dt);dayLight();}}
   if(window.__camOv){cam.position.copy(window.__camOv[0]);cam.lookAt(window.__camOv[1]);}
   R.render(S,cam);requestAnimationFrame(loop);}
 /* ---------- boot ---------- */
 (async()=>{let done=0;const tot=6;const pr=()=>{done++;$('loadBar').style.width=Math.round(done/tot*100)+'%';$('loadTxt').textContent=`사료 봉지 뜯는 중… ${Math.round(done/tot*100)}%`;};
   try{buildHome();buildStreet();S.add(BONE);ST.g.add(BONE);HOME.g.add(BIRD);CAT=buildCat();ST.g.add(CAT.g);pr();await loadClips();pr();
-    MODEL.shiba=await loadDogModel('shiba');pr();MODEL.husky=await loadDogModel('husky');pr();
-    D=makeDog(MODEL.shiba);S.add(D.root);DOG2=makeDog(MODEL.husky);DOG2.root.scale.setScalar(1.25);S.add(DOG2.root);DOG2.root.visible=false;
+    MODEL.jindo=await loadDogModel('shiba');pr();DOG2=makeDog(MODEL.jindo,'jindo');S.add(DOG2.root);DOG2.root.visible=false;await makePlayerDog(T.breed||'maltese');pr();
     const P=await loadPerson('f001');P.headPos=v=>wp(P.B.Bip01_Head,v).add(V(0,.3,0));S.add(P.root);O={P,q:[],cur:null,home:true};pr();
     MAN=await loadPerson('m004');MAN.headPos=v=>wp(MAN.B.Bip01_Head,v).add(V(0,.3,0));S.add(MAN.root);MAN.root.visible=false;pr();
     T.bowl={food:0,water:.5};drawPad();newDay(true);mode='title';
