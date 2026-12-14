@@ -742,7 +742,7 @@ function acts(){const A=[];const N=T.needs,home=T.loc==='home',p=D.pos;if(T.act)
     const SOFA=V(-1.5,0,-1.1);const hs=hideSpotNear();if(hs)A.push(['🙈 '+HIDES[hs].n+'에 숨기',()=>hide(hs)]);
     if(N.pee>.15&&d2(HOME.foodBowl.position)<.6&&!T.bowl.peed)A.push(['😈 밥그릇에 쉬하기',()=>{D.yaw=Math.atan2(p.x-HOME.foodBowl.position.x,p.z-HOME.foodBowl.position.z);naughtyPee('bowl',HOME.foodBowl.position.clone(),.035);}]);
     if(N.pee>.15&&T.onBed)A.push(['😈 이불에 쉬하기',()=>naughtyPee('bed',D.butt(V()),HOME.bed.top+.01)]);
-    if(N.pee>.15&&d2(SOFA)<1.3)A.push(['😈 소파에 쉬하기',()=>{const q=SOFA.clone().add(V(rnd(-.6,.6),0,0));naughtyPee('sofa',q,.46);}]);
+    if(N.pee>.15&&d2(SOFA)<1.3)A.push(['😈 소파에 쉬하기',()=>{const q=SOFA.clone().add(V(rnd(-.6,.6),0,0));naughtyPee('sofa',q.setX(-2.08),.006);}]);
     if(p.x>1.3&&p.x<3.6&&p.z>1.4&&p.z<4.2&&!T.tissueDone)A.push(['🧻 휴지 뜯기',()=>{T.tissueDone=1;tearTissue(D.nose(V()));}]);
     if(T.greetT>0&&O.home&&d2(O.P.pos)<3)A.push(['🦘 반기기!',()=>{T.greetT=0;note('jump');whine(.1);busy('greet',1.4,{anim:'Jump_ToIdle'});D.wag=1;T.needs.lon=0;setTimeout(()=>ownerSay(pick(['아이구 보고 싶었어~?','그래그래 나도 반가워~','{n}~~ 착하지~']),2000),500);}]);
     if(O.calling&&d2(O.P.pos)<1.4)A.push(['🦮 줄 매기',()=>{clipLeash();setTimeout(startWalk,800);}]);
