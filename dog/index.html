@@ -14,8 +14,8 @@ body:not([data-mode="world"]) .play{display:none!important}
 #nHud{left:max(10px,env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));width:min(180px,46vw);z-index:3;display:grid;gap:2px;padding:5px 8px}#nHud .row{display:grid;grid-template-columns:20px 1fr;align-items:center;gap:4px;font-size:13px}
 #nHud .row.hot{animation:hot .8s ease-in-out infinite}@keyframes hot{50%{transform:translateX(2px);filter:brightness(1.3)}}
 #bHun{background:#d98b3a}#bThi{background:#4aa3e0}#bPee{background:#f2cc2e}#bPoo{background:#8a5a2b}#bSlp{background:#8c7ae6}#bLon{background:#e86a8a}
-#pauseBtn,#helpBtn,#sndBtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));font-family:var(--display);font-size:14px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--paper);padding:6px 10px;cursor:pointer;z-index:6}
-#pauseBtn{right:max(10px,env(safe-area-inset-right,0px))}#helpBtn{right:calc(max(10px,env(safe-area-inset-right,0px)) + 50px)}#sndBtn{right:calc(max(10px,env(safe-area-inset-right,0px)) + 92px)}
+#pauseBtn,#helpBtn,#sndBtn,#camBtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));font-family:var(--display);font-size:14px;border:2px solid #000;box-shadow:2px 2px 0 #000;background:var(--paper);padding:6px 10px;cursor:pointer;z-index:6}
+#pauseBtn{right:max(10px,env(safe-area-inset-right,0px))}#helpBtn{right:calc(max(10px,env(safe-area-inset-right,0px)) + 50px)}#camBtn{right:calc(max(10px,env(safe-area-inset-right,0px)) + 148px)}#sndBtn{right:calc(max(10px,env(safe-area-inset-right,0px)) + 92px)}
 #wz{position:fixed;inset:0;z-index:1;touch-action:none}
 #joy{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(0,0,0,.2);display:none;z-index:4;pointer-events:none}#joy.on{display:block}#joyK{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9)}
 .btn{font-family:var(--display);border:3px solid #000;box-shadow:3px 3px 0 #000;border-radius:12px;cursor:pointer;white-space:nowrap}
@@ -53,7 +53,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <canvas id="c" aria-label="강아지 눈높이 3인칭 화면"></canvas>
 <div id="wz" class="play"></div><div id="joy"><div id="joyK"></div></div><div id="nightV"></div>
 <div class="hud card play" id="nHud"><div class="row" id="rHun">🍖<div class="bar"><i id="bHun"></i></div></div><div class="row" id="rThi">💧<div class="bar"><i id="bThi"></i></div></div><div class="row" id="rPee">💛<div class="bar"><i id="bPee"></i></div></div><div class="row" id="rPoo">💩<div class="bar"><i id="bPoo"></i></div></div><div class="row" id="rSlp">💤<div class="bar"><i id="bSlp"></i></div></div><div class="row" id="rLon">🥺<div class="bar"><i id="bLon"></i></div></div></div>
-<button id="sndBtn" class="play" type="button" aria-label="소리">🔊</button><button id="helpBtn" class="play" type="button" aria-label="조작법">?</button><button id="pauseBtn" class="play" type="button">❚❚</button>
+<button id="sndBtn" class="play" type="button" aria-label="소리">🔊</button><button id="camBtn" class="play" type="button" aria-label="시점 바꾸기">🎥</button><button id="helpBtn" class="play" type="button" aria-label="조작법">?</button><button id="pauseBtn" class="play" type="button">❚❚</button>
 <div class="hud card play" id="clock">1일차 07:00<small>집</small></div><div class="hud play" id="ff">⏩ 시간이 빨리 가는 중…</div><div class="hud play" id="think"></div>
 <div id="acts" class="play"></div><button id="runBtn" class="play" type="button" aria-label="뛰기">🐾</button><button id="barkBtn" class="play" type="button">멍!</button><button id="jumpBtn" class="play" type="button">점프</button><button id="standBtn" class="play" type="button">두 발<br>서기</button>
 <div class="hud" id="msg"></div><div class="hud" id="toast"></div><div id="fade"></div>
@@ -72,13 +72,13 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <div id="ovDiary" class="ov" hidden><div class="pnl"><div id="diaryBox"></div><div class="menu"><button id="dClose" type="button">닫기</button></div></div></div>
 <div id="ovDay" class="ov" hidden><div class="pnl"><h2 id="dayH">🌙 하루 끝</h2><div id="dayBox" class="today"></div><div class="menu"><button class="pri" id="dNext" type="button">☀️ 다음 날</button><button id="dTi" type="button">타이틀로</button></div></div></div>
 <div id="ovHelp" class="ov" hidden><div class="pnl"><h2>🎮 조작법</h2><div class="hl">
-<div><i>👆</i><span><b>걷기 · 시점</b><br>화면 왼쪽 드래그 = 걷기, 오른쪽 드래그 = 둘러보기, 🐾 누르고 있으면 뛰기</span></div>
+<div><i>👆</i><span><b>걷기 · 시점</b><br>화면 왼쪽 드래그 = 걷기, 오른쪽 드래그 = 둘러보기 (두 손가락 = 확대·축소), 🎥 = 시점 바꾸기, 🐾 누르고 있으면 뛰기</span></div>
 <div><i>🟨</i><span><b>행동</b><br>밥그릇·물그릇·패드·주인 근처에 가면 아래에 버튼이 떠요</span></div>
 <div><i>🍖</i><span><b>밥은 주인이</b><br>그릇이 비면 아무것도 못 먹어요. 주인 옆에서 낑낑거려 볼 수는 있어요</span></div>
 <div><i>💛</i><span><b>쉬 · 응가</b><br>패드 위에서 하면 칭찬! 패드가 젖어 있으면 참거나 그냥 싸거나. 너무 참으면… 못 참아요</span></div>
 <div><i>🚪</i><span><b>주인이 없을 때</b><br>문 앞에서 기다리거나 자면 시간이 빨리 가요</span></div>
 <div><i>🦮</i><span><b>산책</b><br>줄을 매면 주인이 가는 대로 끌려가요. 멈춰서 냄새 맡고, 전봇대에 영역 표시도</span></div>
-<div><i>💻</i><span><b>PC</b><br>WASD 걷기 · Shift 뛰기 · 마우스 드래그 시점 · E / Q / R 행동 · B 짖기 · Esc 멈춤</span></div>
+<div><i>💻</i><span><b>PC</b><br>WASD 걷기 · Shift 뛰기 · 마우스 드래그 시점 · 휠 확대 · E / Q / R 행동 · B 짖기 · Space 점프 · F 두 발 서기 · Esc 멈춤</span></div>
 </div><div class="menu"><button class="pri" id="hClose" type="button">멍!</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -290,7 +290,7 @@ function buildHome(){M.white=std({color:0xf4f2ee,roughness:.55});M.gloss=std({co
   // walls: segments with door gaps; every segment also blocks the dog and gets a white skirting board
   const skirt=std({color:0xf2f0ea,roughness:.5});
   const wall=(x1,z1,x2,z2,gaps=[],mat=M.wall)=>{const horiz=z1===z2;const a=horiz?x1:z1,b=horiz?x2:z2;const cuts=[a,...gaps.flat(),b];
-    for(let i=0;i<cuts.length;i+=2){const s=cuts[i],e=cuts[i+1];if(e-s<.01)continue;const L=e-s,c=(s+e)/2;const w=horiz?L:.1,d=horiz?.1:L,x=horiz?c:x1,z=horiz?z1:c;box(w,WH,d,mat,x,WH/2,z,{...o,cast:false});box(horiz?L:.02,.08,horiz?.02:L,skirt,x+(horiz?0:.06),.04,z+(horiz?.06:0),{...o,cast:false});box(horiz?L:.02,.08,horiz?.02:L,skirt,x-(horiz?0:.06),.04,z-(horiz?.06:0),{...o,cast:false});COL.push({x1:x-w/2,z1:z-d/2,x2:x+w/2,z2:z+d/2});}
+    for(let i=0;i<cuts.length;i+=2){const s=cuts[i],e=cuts[i+1];if(e-s<.01)continue;const L=e-s,c=(s+e)/2;const w=horiz?L:.1,d=horiz?.1:L,x=horiz?c:x1,z=horiz?z1:c;box(w,WH,d,mat,x,WH/2,z,{...o,cast:false});box(horiz?L:.02,.08,horiz?.02:L,skirt,x+(horiz?0:.06),.04,z+(horiz?.06:0),{...o,cast:false});box(horiz?L:.02,.08,horiz?.02:L,skirt,x-(horiz?0:.06),.04,z-(horiz?.06:0),{...o,cast:false});COL.push({x1:x-w/2,z1:z-d/2,x2:x+w/2,z2:z+d/2});(HOME.wallR=HOME.wallR||[]).push({x1:x-w/2-.04,z1:z-d/2-.04,x2:x+w/2+.04,z2:z+d/2+.04});}
     for(const [s,e] of gaps){const c=(s+e)/2,L=e-s;box(horiz?L:.1,WH-2.1,horiz?.1:L,mat,horiz?c:x1,2.1+(WH-2.1)/2,horiz?z1:c,{...o,cast:false});}};
   wall(-6,-5,-6,6);wall(6,-5,6,6);wall(-6,6,6,6,[[-1.4,-.5]]);
   wall(.6,-5,6,-5);// kitchen north (window cut later)
@@ -660,14 +660,14 @@ function walkUpdate(dt){const P=O.P;T.walkT+=dt;
   if(Math.random()<dt*.15)noise(1.4,600,'lowpass',.04);}
 /* ================= input / camera ================= */
 const WIN={joy:null,look:null,run:false};
-function wDown(e){if(mode!=='world')return;e.preventDefault();ac();const t={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY};if(e.clientX<innerWidth*.5&&!WIN.joy){WIN.joy=t;const j=$('joy');j.style.left=t.x0+'px';j.style.top=t.y0+'px';j.classList.add('on');}else if(!WIN.look)WIN.look=t;try{e.target.setPointerCapture(e.pointerId);}catch(x){}}
-function wMove(e){for(const k of ['joy','look']){const t=WIN[k];if(t&&t.id===e.pointerId){t.x=e.clientX;t.y=e.clientY;}}}
-function wUp(e){for(const k of ['joy','look'])if(WIN[k]&&WIN[k].id===e.pointerId){WIN[k]=null;if(k==='joy')$('joy').classList.remove('on');}}
-function clearWin(){WIN.joy=WIN.look=null;WIN.run=false;$('joy').classList.remove('on');}
+function wDown(e){if(mode!=='world')return;e.preventDefault();ac();const t={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY};if(e.clientX<innerWidth*.5&&!WIN.joy){WIN.joy=t;const j=$('joy');j.style.left=t.x0+'px';j.style.top=t.y0+'px';j.classList.add('on');}else if(!WIN.look)WIN.look=t;else if(!WIN.pinch){WIN.pinch=t;t.d0=Math.hypot(t.x-WIN.look.x,t.y-WIN.look.y)||1;t.z0=T.zoom||1;}try{e.target.setPointerCapture(e.pointerId);}catch(x){}}
+function wMove(e){for(const k of ['joy','look','pinch']){const t=WIN[k];if(t&&t.id===e.pointerId){t.x=e.clientX;t.y=e.clientY;}}}
+function wUp(e){for(const k of ['joy','look','pinch'])if(WIN[k]&&WIN[k].id===e.pointerId){WIN[k]=null;if(k==='joy')$('joy').classList.remove('on');}}
+function clearWin(){WIN.joy=WIN.look=WIN.pinch=null;WIN.run=false;$('joy').classList.remove('on');}
 $('wz').addEventListener('pointerdown',wDown);$('wz').addEventListener('pointermove',wMove);['pointerup','pointercancel','lostpointercapture'].forEach(t=>$('wz').addEventListener(t,wUp));
 ['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{for(const k of ['joy','look'])if(WIN[k]&&WIN[k].id===e.pointerId){WIN[k]=null;if(k==='joy')$('joy').classList.remove('on');}},true));
 {const rb=$('runBtn');rb.addEventListener('pointerdown',e=>{e.preventDefault();WIN.run=true;});['pointerup','pointercancel','pointerleave'].forEach(t=>rb.addEventListener(t,()=>{WIN.run=false;}));}
-$('barkBtn').addEventListener('click',()=>{ac();if(mode==='world')bark(Math.random()<.4?2:1);});$('jumpBtn').addEventListener('click',()=>{ac();if(mode==='world')hop();});$('standBtn').addEventListener('click',()=>{ac();if(mode==='world')stand2();});
+$('barkBtn').addEventListener('click',()=>{ac();if(mode==='world')bark(Math.random()<.4?2:1);});$('camBtn').addEventListener('click',()=>{ac();T.camMode=((T.camMode||0)+1)%CAMS.length;T.zoom=1;const b=$('camBtn');bubble(D,'🎥 '+CAMS[T.camMode].n,900,true);});$('jumpBtn').addEventListener('click',()=>{ac();if(mode==='world')hop();});$('standBtn').addEventListener('click',()=>{ac();if(mode==='world')stand2();});
 const KEY={};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape'){if(!$('ovHelp').hidden){closeHelp();return;}paused?resume():pause();return;}KEY[k]=1;if(mode==='world'){const bs=[...$('acts').children];if(k==='e'&&bs[0])bs[0].click();if(k==='q'&&bs[1])bs[1].click();if(k==='r'&&bs[2])bs[2].click();if(k==='b')bark();if(k===' ')hop();if(k==='f')stand2();}});addEventListener('keyup',e=>{KEY[e.key.toLowerCase()]=0;});addEventListener('blur',()=>{for(const k in KEY)KEY[k]=0;clearWin();});
 function collideDog(p,r){const home=T.loc==='home';for(const c of COL){const z=c.zone||'home';if(home?z==='st':z!=='st')continue;if(z==='bed'&&T.onBed)continue;if(z==='mdoor'&&HOME.mDoor.userData.t)continue;if(z==='bdoor'&&HOME.bDoor.userData.t)continue;const cx=clamp(p.x,c.x1,c.x2),cz=clamp(p.z,c.z1,c.z2);const dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);if(d<r){if(d>1e-4){p.x=cx+dx/d*r;p.z=cz+dz/d*r;}else{p.z=c.z2+r;}}}
   const b=home?HOME.bounds:ST.bounds;p.x=clamp(p.x,b.x1+r,b.x2-r);p.z=clamp(p.z,b.z1+r,b.z2-r);
@@ -696,12 +696,19 @@ function dogControl(dt){const a=T.act;let mv=V();
   dogUpdate(D,dt,performance.now()/1000);
   // carried things
   if(T.carry==='ball'){D.nose(HOME.ball.position);HOME.ball.position.y-=.05;HOME.ball.rotation.y=D.yaw;}else if(T.ballFly){const f=T.ballFly;f.t+=dt*1.4;const k=Math.min(1,f.t);HOME.ball.position.lerpVectors(f.a,f.b,k);HOME.ball.position.y=lerp(f.a.y,0,k)+Math.sin(k*Math.PI)*.9;HOME.ball.rotation.x+=dt*8;if(k>=1)HOME.ball.rotation.x=0;if(k>=1){T.ballFly=null;noise(.08,600,'lowpass',.3);}}}
-function camUpdate(dt){const lk=WIN.look;if(lk){T.camYaw-=(lk.x-lk.lx)*.008;T.camPitch=clamp(T.camPitch+(lk.y-lk.ly)*.005,.05,1.1);lk.lx=lk.x;lk.ly=lk.y;T.lookT=1.6;}else T.lookT-=dt;
+const CAMS=[{n:'기본',d:1,pitch:null},{n:'멀리',d:1.7,pitch:null},{n:'위에서',d:1.6,pitch:1.15}];
+// first wall between the dog and the camera, as a fraction of the way (1 = none)
+function wallHit(a,b){let best=1;const dx=b.x-a.x,dz=b.z-a.z;for(const r of HOME.wallR||[]){let t0=0,t1=1;for(const [p,d,lo,hi] of [[a.x,dx,r.x1,r.x2],[a.z,dz,r.z1,r.z2]]){if(Math.abs(d)<1e-6){if(p<lo||p>hi){t0=2;break;}continue;}let u=(lo-p)/d,v=(hi-p)/d;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)break;}if(t0<=t1&&t0>0.02&&t0<best)best=t0;}return best;}
+addEventListener('wheel',e=>{if(mode!=='world')return;T.zoom=clamp((T.zoom||1)*(e.deltaY>0?1.1:.9),.6,2.2);},{passive:true});
+function camUpdate(dt){const pz=WIN.pinch;if(pz&&WIN.look){T.zoom=clamp(pz.z0*pz.d0/(Math.hypot(pz.x-WIN.look.x,pz.y-WIN.look.y)||1),.6,2.2);WIN.look.lx=WIN.look.x;WIN.look.ly=WIN.look.y;}
+  const lk=WIN.look;if(lk){T.camYaw-=(lk.x-lk.lx)*.008;T.camPitch=clamp(T.camPitch+(lk.y-lk.ly)*.005,.05,1.1);lk.lx=lk.x;lk.ly=lk.y;T.lookT=1.6;}else T.lookT-=dt;
   if(T.lookT<=0&&D.vel>.3&&!T.act)T.camYaw+=angTo(T.camYaw,D.yaw+Math.PI)*Math.min(1,dt*1.6);
-  const tg=D.pos.clone().add(V(0,.3,0));let dist=T.loc==='walk'?2.3:O.carrying?2.0:1.45;const dir=V(Math.sin(T.camYaw)*Math.cos(T.camPitch),Math.sin(T.camPitch),Math.cos(T.camYaw)*Math.cos(T.camPitch));
+  const CM=CAMS[T.camMode||0];if(CM.pitch!=null&&!lk)T.camPitch+=(CM.pitch-T.camPitch)*Math.min(1,dt*3);
+  const tg=D.pos.clone().add(V(0,.3+(D.hopY||0)*.5,0));let dist=(T.loc==='walk'?2.3:O.carrying?2.0:1.45)*CM.d*(T.zoom||1);const dir=V(Math.sin(T.camYaw)*Math.cos(T.camPitch),Math.sin(T.camPitch),Math.cos(T.camYaw)*Math.cos(T.camPitch));
   const cp=tg.clone().addScaledVector(dir,dist);
   if(T.loc==='home'){const dr=roomOf(D.pos);for(let i=0;i<10&&roomOf(cp)!==dr;i++){cp.lerp(tg,.2);}cp.x=clamp(cp.x,-5.85,5.85);cp.z=clamp(cp.z,-4.85,5.85);cp.y=Math.min(cp.y,2.2);
     // never end up inside the dog: if the wall pushed us too close, rise above it
+    const ht=wallHit(tg,cp);if(ht<1){const k=Math.max(.12,ht-.05);cp.x=tg.x+(cp.x-tg.x)*k;cp.z=tg.z+(cp.z-tg.z)*k;}
     const hd=Math.hypot(cp.x-tg.x,cp.z-tg.z);if(hd<.8)cp.y=Math.max(cp.y,tg.y+1.1-hd*.6);}
   // the owner standing between the camera and the dog: look down over her shoulder instead
   if((O.home&&!O.hidden&&!O.lying&&T.loc==='home')||O.walking){const o=O.P.pos;const ex=cp.x-tg.x,ez=cp.z-tg.z,L2=ex*ex+ez*ez||1;const t=clamp(((o.x-tg.x)*ex+(o.z-tg.z)*ez)/L2,0,1);const dx=o.x-(tg.x+ex*t),dz=o.z-(tg.z+ez*t);if(Math.hypot(dx,dz)<.45&&t>.15){T.occ=Math.min(1,(T.occ||0)+dt*3);}else T.occ=Math.max(0,(T.occ||0)-dt*2);
