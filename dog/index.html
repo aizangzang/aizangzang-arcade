@@ -221,6 +221,8 @@ function makeDog(model,breed){D_bow=null;const BR=BREEDS[breed];const o=model.sc
   {const nk=o.getObjectByName('Neck3');const col=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,8,24),std({color:0xd23b3b,roughness:.5}));const np=new THREE.Vector3();nk.getWorldPosition(np);col.position.copy(np);col.rotation.x=Math.PI/2.6;col.scale.setScalar(BR.sc*1.0);root.add(col);root.updateMatrixWorld(true);nk.attach(col);}
   const D={root,o,F,sc:BR.sc,breed,headS:BR.head||0,bow:D_bow,clothes:null,wet:0,mixer:new THREE.AnimationMixer(o),acts:{},cur:null,key:'',pos:V(),yaw:0,vel:0,lineT:0,clips:model.clips,pose:{k:null,w:0,tk:null},wag:0,wagT:0,head:{pitch:0,yaw:0},B:{}};
   o.traverse(c=>{if(c.isBone)D.B[c.name]=c;});o.updateMatrixWorld(true);
+  // the rest pose of spine, head, tail and ears: posed acts hold these still so the idle clip can't bob the head
+  D.hold=['Back','Torso','Neck1','Neck2','Neck3','Head','Tail1','Tail2','Tail3','Ear1L','Ear1R','Ear2L','Ear2R','Ear3L','Ear3R','Ear4L','Ear4R'].filter(n=>D.B[n]).map(n=>[D.B[n],D.B[n].quaternion.clone()]);
   for(const s of ['L','R'])for(const [leg,ik] of [['FrontLowerLeg','IKFrontLeg'],['BackLowerLeg','IKBackLeg']]){const t=new THREE.Object3D();D.B[leg+s].add(t);D.B[leg+s].updateMatrixWorld(true);t.position.copy(D.B[leg+s].worldToLocal(wp(D.B[ik+s])));D.B[leg+s].userData.tip=t;}
   D.list=Object.values(D.B);D.sQ=D.list.map(()=>new THREE.Quaternion());D.sP=D.list.map(()=>V());
   D.headPos=v=>wp(D.B.Head,v).add(V(0,.9*BR.sc,0));D.collar=v=>wp(D.B.Neck3,v);D.butt=v=>wp(D.B.Tail1,v);D.nose=v=>{wp(D.B.Head,v);const k=BR.sc/.235;return v.add(V(Math.sin(D.yaw)*.1*k,-.03*k,Math.cos(D.yaw)*.1*k));};
@@ -243,6 +245,8 @@ function dogPose(D,kind,w,t){const B=D.B,L=D.list,o=D.o;if(w<=.001&&!D.wag)retur
   const pitchBack=a=>{const q=qAxis(X,a);rotWorld(B.Back,q);for(const s of ['L','R'])rotWorld(B['FrontShoulder'+s],q.clone().invert());};
   const lift=y=>{dy=y*o.scale.y;o.position.y=dy;o.updateMatrixWorld(true);};
   if(w>.001){
+  for(const [b,q] of D.hold)b.quaternion.copy(q);o.updateMatrixWorld(true);
+  if(kind==='sleep'||kind==='lie'){const br=Math.sin(t*(kind==='sleep'?1.3:2))*.025;rotWorld(B.Back,qAxis(X,br));}
   if(kind==='sit'){lift(-1.12);pitchBack(-.62);front(Dv(0,-1,.08),Dv(0,-1,.02));hind([.12,-.5,1],[.05,-.36,-1],[0,-.06,1]);}
   else if(kind==='lie'||kind==='sleep'||kind==='belly'){lift(-1.32);pitchBack(-.05);front(Dv(0,-.45,1),Dv(0,-.05,1));hind([.3,-.45,1],[.1,-.2,-1],[.2,-.05,1]);
     if(kind==='sleep'){rotWorld(B.Neck1,qAxis(X,.5));rotWorld(B.Head,qAxis(X,.25));}
