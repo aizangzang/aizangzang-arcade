@@ -74,7 +74,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 
   <label class="nick">내 이름<input id="nameIn" maxlength="6" placeholder="콩이" autocomplete="off"></label>
   <div id="loadBox"><div id="loadBarW"><div id="loadBar"></div></div><p id="loadTxt">사료 봉지 뜯는 중…</p></div>
-  <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🐾 하루 시작</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 멍멍 일기</button></div>
+  <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🐾 하루 시작</button><button class="pri" id="startPov" type="button" disabled style="margin-top:8px;background:#ffd9cf;color:#1a1a1a">👀 강아지 눈으로 시작 (1인칭)</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 멍멍 일기</button></div>
   <p id="best" style="font-weight:800"></p>
   <div class="cred">Instagram @aizangzang · hsjong20@naver.com<br>강아지 뼈대: Quaternius (CC0) · 가구·질감: Poly Haven (CC0) · 사람: Microsoft Rocketbox (MIT) · three.js</div></div></div>
 <div id="ovPause" class="ov" hidden><div class="pnl"><h2>잠깐 멈춤</h2><div id="pStat"></div><div class="menu"><button class="pri" id="pRes" type="button">계속</button><button id="pTi" type="button">타이틀로</button></div></div></div>
@@ -557,6 +557,8 @@ function buildBath(){const H=HOME.g,o={parent:H},X1=1.2,X2=3.6,Z1=1.4,Z2=4.2,WH=
 function upgradeHome(){buildBath();
   // a full-length mirror in the hall, low enough for a dog
   HOME.hallMirror=mirror(.5,1.45,-2.16,.76,3.7,Math.PI/2,0xb58a5c);
+  // 안방: a full-length mirror on the wardrobe door
+  HOME.bedMirror=mirror(.55,1.6,-3.1,.86,5.355,Math.PI,0xe8e2d8);
   // skirting boards along every wall
   const sk=std({color:0xe6e0d6,roughness:.5});for(const r of HOME.wallR||[]){const w=r.x2-r.x1,d=r.z2-r.z1;if(w<.05&&d<.05)continue;box(w+.03,.08,d+.03,sk,(r.x1+r.x2)/2,.04,(r.z1+r.z2)/2,{parent:HOME.g,cast:false});}
   // glass lets the sun through
@@ -881,7 +883,7 @@ function acts(){const A=[];const N=T.needs,home=T.loc==='home',p=D.pos;if(T.act)
   if(T.choice){const k=T.choice.k;A.push(['😖 참기',()=>{T.choice=null;note('hold');think('😖 …참자. 주인이 갈아줄 거야');T.holdT=1;}],['💦 그냥 싸기',()=>{k==='pee'?doPee('just'):doPoo('just');}],['🚶 다른 데 가기',()=>{T.choice=null;}]);return A;}
   const d2=(q)=>Math.hypot(q.x-p.x,q.z-p.z);
   if(home){
-    const SOFA=V(-1.5,0,-1.1);const hs=hideSpotNear();if(hs)A.push(['🙈 '+HIDES[hs].n+'에 숨기',()=>hide(hs)]);if(Math.hypot(p.x+1.6,p.z-3.7)<.9)A.push(['🪞 거울 보기',()=>{D.pos.set(-1.3,0,3.7);D.yaw=-Math.PI/2;T.camYaw=Math.PI/2;busy('sit',2.6,{pose:'sit',anim:'Idle'});note('mirror');think(pick(['🪞 …저 강아지 누구지?','🪞 …귀엽네','🪞 (갸웃)']));if(Math.random()<.4)setTimeout(()=>bark(1),900);}]);
+    const SOFA=V(-1.5,0,-1.1);const hs=hideSpotNear();if(hs)A.push(['🙈 '+HIDES[hs].n+'에 숨기',()=>hide(hs)]);const mi=Math.hypot(p.x+1.6,p.z-3.7)<.9?0:Math.hypot(p.x+3.1,p.z-4.95)<.9?1:-1;if(mi>=0)A.push(['🪞 거울 보기',()=>{if(mi===0){D.pos.set(-1.3,0,3.7);D.yaw=-Math.PI/2;T.camYaw=Math.PI/2;}else{D.pos.set(-3.1,0,4.55);D.yaw=0;T.camYaw=Math.PI;}busy('sit',2.6,{pose:'sit',anim:'Idle'});note('mirror');think(pick(['🪞 …저 강아지 누구지?','🪞 …귀엽네','🪞 (갸웃)']));if(Math.random()<.4)setTimeout(()=>bark(1),900);}]);
     if(N.pee>.15&&d2(HOME.foodBowl.position)<.6&&!T.bowl.peed)A.push(['😈 밥그릇에 쉬하기',()=>{D.yaw=Math.atan2(p.x-HOME.foodBowl.position.x,p.z-HOME.foodBowl.position.z);naughtyPee('bowl',HOME.foodBowl.position.clone(),.035);}]);
     if(N.pee>.15&&T.onBed)A.push(['😈 이불에 쉬하기',()=>naughtyPee('bed',D.butt(V()),HOME.bed.top+.01)]);
     if(N.pee>.15&&d2(SOFA)<1.3)A.push(['😈 소파에 쉬하기',()=>{const q=SOFA.clone().add(V(rnd(-.6,.6),0,0));naughtyPee('sofa',q.setX(-2.08),.006);}]);
@@ -1011,14 +1013,14 @@ async function skinNewDog(D,url){const g=await new Promise((res,rej)=>GL.load(ur
     if(top){S.attach(D.bow);D.bow.position.copy(top).add(new THREE.Vector3(0,-.004,0));D.root.updateMatrixWorld(true);hb.attach(D.bow);}}
   return sm;}
 async function makePlayerDog(br){if(D&&D.breed===br)return;if(D){S.remove(D.root);if(D.tag)D.tag.remove();}const m=await loadDogModel('shiba');D=makeDog(m,br);S.add(D.root);D.pos.copy(HOME.cush);D.yaw=-2.4;setPose(D,'sleep');D.pose.w=1;if(QS.get('newdog')&&br==='maltese'){try{await skinNewDog(D,'m/maltese_hf.glb');}catch(e){console.error('newdog',e);}}}
-async function start(){ac();T.breed=document.querySelector('#pickB button.on').dataset.b;$('startBtn').disabled=true;await makePlayerDog(T.breed);$('startBtn').disabled=false;try{localStorage.setItem('dog_breed',T.breed);}catch(e){}T.name=($('nameIn').value.trim()||'콩이').slice(0,6);T.g='f';try{localStorage.setItem('dog_name',T.name);}catch(e){}
-  T.day=1;T.pov=!!QS.get('pov');T.camMode=QS.get('cam3')?0:3;newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
+async function start(pov){ac();T.breed=document.querySelector('#pickB button.on').dataset.b;$('startBtn').disabled=true;$('startPov').disabled=true;await makePlayerDog(T.breed);$('startBtn').disabled=false;$('startPov').disabled=false;try{localStorage.setItem('dog_breed',T.breed);}catch(e){}T.name=($('nameIn').value.trim()||'콩이').slice(0,6);T.g='f';try{localStorage.setItem('dog_name',T.name);}catch(e){}
+  T.day=1;T.pov=!!QS.get('pov');T.camMode=(pov||QS.get('pov'))?3:0;newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
 function pause(){if(mode!=='world'||paused)return;paused=true;$('pStat').innerHTML=diaryHTML();$('ovPause').hidden=false;if(AC)AC.suspend();}
 function resume(){if(!paused)return;paused=false;$('ovPause').hidden=true;if(AC)AC.resume();last=performance.now();}
 function toTitle(){paused=false;['ovPause','ovDiary','ovDay'].forEach(i=>$(i).hidden=true);$('ovTitle').hidden=false;setMode('title');}
 let helpWas=false;function openHelp(){if(mode==='world'&&!paused){paused=true;helpWas=true;}$('ovHelp').hidden=false;}
 function closeHelp(){$('ovHelp').hidden=true;try{localStorage.setItem('dog_help','1');}catch(e){}if(helpWas){helpWas=false;paused=false;last=performance.now();}}
-$('startBtn').onclick=()=>start();$('pauseBtn').onclick=pause;$('pRes').onclick=resume;$('pTi').onclick=toTitle;$('helpBtn').onclick=openHelp;$('howBtn').onclick=openHelp;$('hClose').onclick=closeHelp;
+$('startBtn').onclick=()=>start();$('startPov').onclick=()=>start(true);$('pauseBtn').onclick=pause;$('pRes').onclick=resume;$('pTi').onclick=toTitle;$('helpBtn').onclick=openHelp;$('howBtn').onclick=openHelp;$('hClose').onclick=closeHelp;
 $('diaryBtn').onclick=()=>{$('diaryBox').innerHTML=diaryHTML();$('ovDiary').hidden=false;};$('dClose').onclick=()=>{$('ovDiary').hidden=true;};
 $('dNext').onclick=()=>{$('ovDay').hidden=true;T.day++;newDay(false);paused=false;last=performance.now();};$('dTi').onclick=toTitle;
 $('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').textContent=sndOn?'🔊':'🔇';};
@@ -1041,7 +1043,7 @@ function loop(now){let dt=Math.min(.05,(now-last)/1000)*(window.__ts||1);last=no
     blob(()=>D&&!O.carrying?{p:D.pos,y:T.onBed?HOME.bed.top:0,yaw:D.yaw,lift:D.hopY||0}:null,.32,.5);blob(()=>O&&O.P.root.visible&&!O.lying?{p:O.P.pos,yaw:O.P.yaw}:null,.7,.55);blob(()=>DOG2&&DOG2.root.visible?{p:DOG2.pos,yaw:DOG2.yaw}:null,.45,.75);
     MAN=await loadPerson('m004');MAN.headPos=v=>wp(MAN.B.Bip01_Head,v).add(V(0,.3,0));S.add(MAN.root);MAN.root.visible=false;pr();
     T.bowl={food:0,water:.5};drawPad();newDay(true);mode='title';
-    READY=true;$('loadBox').hidden=true;$('startBtn').disabled=false;window.__ok=1;}
+    READY=true;$('loadBox').hidden=true;$('startBtn').disabled=false;$('startPov').disabled=false;window.__ok=1;}
   catch(e){$('loadTxt').textContent='불러오지 못했어요: '+e.message;console.error(e);}})();
 requestAnimationFrame(loop);
 window.__FX=FX;window.__R=R;window.__S=S;window.__g={dplay,hide,unhide,hop,stand2,ownerWhim,punish,naughtyPee,jailIn,dressDog,setWet,get T(){return T;},get D(){return D;},get O(){return O;},HOME,ST,V,THREE,cam,routine,startWalk,endWalk,endDay,doPee,doPoo,eat,acts,setPose,busy,endAct,note,get mode(){return mode;},WIN,KEY};
