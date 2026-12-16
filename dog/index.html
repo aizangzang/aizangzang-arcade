@@ -204,7 +204,7 @@ function ik2(a,b,c,Tg,pole){const A=wp(a),B=wp(b),C=wp(c);const la=A.distanceTo(
 const qAxis=(ax,a)=>new THREE.Quaternion().setFromAxisAngle(ax,a);
 function base(P,key='idle',dt=0,o){play(P,key,o);P.mixer.update(dt);P.root.position.copy(P.pos);P.root.rotation.set(0,P.yaw,0);P.root.updateMatrixWorld(true);}
 /* ---------- speech bubbles ---------- */
-function bubble(P,txt,ms=2600,dog=false){P.lineT=ms/1000;if(!P.tag){P.tag=document.createElement('div');P.tag.className='bub'+(dog?' dog':'');document.body.appendChild(P.tag);}P.tag.textContent=txt;}
+function bubble(P,txt,ms=2600,dog=false){if(window.__capLog)window.__capLog.push([FX.frame,dog||P===D?'dog':'owner',txt]);P.lineT=ms/1000;if(!P.tag){P.tag=document.createElement('div');P.tag.className='bub'+(dog?' dog':'');document.body.appendChild(P.tag);}P.tag.textContent=txt;}
 const _sp=V();function bubbleUpdate(P,dt){if(!P.tag)return;P.lineT-=dt;const on=P.lineT>0&&mode==='world'&&P.root.visible;if(on){P.headPos(_sp);_sp.project(cam);P.tag.style.display=_sp.z<1&&_sp.z>-1?'block':'none';P.tag.style.left=((_sp.x*.5+.5)*innerWidth)+'px';P.tag.style.top=((-_sp.y*.5+.5)*innerHeight)+'px';}else P.tag.style.display='none';}
 /* ================= the dog (Quaternius Ultimate Animals, CC0) ================= */
 const GL=new GLTFLoader();const DOGS={};
@@ -619,7 +619,8 @@ function pickUp(){if(T.act)endAct();T.caught=0;T.hide=null;O.carrying=true;T.act
 function putDown(p){O.carrying=false;D.pos.set(p.x,0,p.z);D.yaw=O.P.yaw;T.act=null;setPose(D,null);}
 const carryTo=(where,say1)=>[chase(),face(()=>D.pos),anim('crouch',.9,{once:true}),fn(pickUp),...(say1?[say(say1,1.4)]:[]),goto(where)];
 /* ---------- dog sounds & thoughts ---------- */
-function bark(n=1){for(let i=0;i<n;i++)barkSnd(T.g==='f'?1.12:1,.35,i*.22);D.barkT=.25*n;bubble(D,pick(['멍!','왈!','멍멍!','월!']),900,true);
+function bark(n=1){if(window.__capLog)window.__capLog.push([FX.frame,'bark',n]);return bark_(n);}
+function bark_(n=1){for(let i=0;i<n;i++)barkSnd(T.g==='f'?1.12:1,.35,i*.22);D.barkT=.25*n;bubble(D,pick(['멍!','왈!','멍멍!','월!']),900,true);
   if(T.loc==='home'&&O.home&&O.sleeping){O.sleeping=false;O.wakeT=0;setTimeout(()=>{if(O.home){ownerSay('…쉿!! {n} 조용히 해…',2400);note('nightbark');O.sleeping=true;}},700);}
   if(T.bellT>0){note('bell');T.bellT=0;setTimeout(()=>think('(문 밖 발소리가 멀어진다)'),900);}
   if(T.birdT>0){note('bird');T.birdT=0;}
@@ -717,7 +718,7 @@ function hide(k){const H=HIDES[k];const z=clamp(D.pos.z,-2.05,-.2);T.hide=k;T.hi
 function unhide(){const k=T.hide;if(!k)return;T.hide=null;D.pos.copy(HIDES[k].out(T.hideZ));if(T.act&&T.act.k==='hide')endAct();}
 function searchTasks(){const k=T.hide,H=HIDES[k],z=T.hideZ;const nodes=['L0','mid','hall','table','sofaS','bowls'].sort(()=>Math.random()-.5).slice(0,1+(Math.random()<.5?1:0));
   return [say(pick(['{n}!! 어디 숨었어!!','{n} 나와!! 안 나와?','숨어도 소용없어!']),1.6),...nodes.flatMap(n=>[goto(n),wait(.9),say(pick(['여기 있나…','{n}~?','…어딨지']),1.1)]),
-    fn(()=>{if(!T.hide)return;if(Math.random()<.25){O.q.length=0;O.cur=null;const m=T.punishM;oq(say('에휴… 나오기만 해봐!',1.8));if(m&&T.messes.includes(m)){const nr=m.p.clone().add(V(.32,0,.32)).setY(0);oq(goto(nr),anim('crouch',2.4,{once:true}),fn(()=>{clearMess(m);note('cleaned');}));}oq(fn(()=>{T.strikes=Math.max(0,(T.strikes||1)-1);T.punishing=0;T.punishM=null;T.caught=0;note('hidok');}));}}),
+    fn(()=>{if(!T.hide)return;if(!window.__noGiveUp&&Math.random()<.25){O.q.length=0;O.cur=null;const m=T.punishM;oq(say('에휴… 나오기만 해봐!',1.8));if(m&&T.messes.includes(m)){const nr=m.p.clone().add(V(.32,0,.32)).setY(0);oq(goto(nr),anim('crouch',2.4,{once:true}),fn(()=>{clearMess(m);note('cleaned');}));}oq(fn(()=>{T.strikes=Math.max(0,(T.strikes||1)-1);T.punishing=0;T.punishM=null;T.caught=0;note('hidok');}));}}),
     goto(H.front(z)),face(()=>D.pos),anim('crouch',1.4,{once:true}),say(k==='sofa'?'…거기 있지? 엉덩이 다 보여!':'…식탁 밑에 있는 거 다 보여!',1.8),
     fn(()=>{note('found');unhide();T.act={k:'frozen',t:0,dur:99};setPose(D,null);think('😱 …들켰다');whine(.1);})];}
 /* ---------- fetch ---------- */
@@ -866,8 +867,8 @@ function closeUp(dt){if(window.__camOv||!(T.kissT>0))return;T.kissT-=dt;const f=
 function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;FX.povFov=1;const h=new THREE.Vector3();D.B.Head.getWorldPosition(h);const f=V(Math.sin(D.yaw),0,Math.cos(D.yaw));const eye=h.addScaledVector(f,.15*D.sc/.165).add(V(0,.025,0));eye.y+=Math.abs(Math.sin(performance.now()/95))*.012*Math.min(1,D.vel||0);const ly=T.camYaw+Math.PI,lp=-(T.camPitch-.32)*1.1+(O&&O.P&&D.pos.distanceTo(O.P.pos)<1.2?.35:0);let dir=V(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));
   // close moments with the owner: look up at her face; a kiss brings her face right up to you
   const face=ownerFace(),near=face&&O.home&&!O.hidden&&D.pos.distanceTo(O.P.pos)<1.4;
-  const focus=!!face&&(O.carrying||T.kissT>0||(near&&T.act&&['scolded','frozen','held','bath','carried'].includes(T.act.k))||(near&&O.bubbleT>0));
-  T.povF=(T.povF||0)+((focus?1:0)-(T.povF||0))*Math.min(1,dt*3);
+  const focus=!!face&&(O.carrying||T.kissT>0||(near&&T.act&&['scolded','frozen','held','bath','carried'].includes(T.act.k))||(near&&O.bubbleT>0)||(near&&D.pos.distanceTo(O.P.pos)<.95));
+  T.povF=(T.povF||0)+((focus?1:0)-(T.povF||0))*Math.min(1,dt*5);
   let a=0;if(T.kissT>0){T.kissT-=dt;const t=clamp((2.4-T.kissT)/2.4,0,1);a=Math.sin(Math.PI*t);if(t>.45&&!T.kissFx){T.kissFx=1;const e=document.createElement('div');e.className='bang kiss';e.textContent='💋';document.body.appendChild(e);setTimeout(()=>e.remove(),900);}}else T.kissFx=0;
   if(face&&T.povF>.01){const mouth=face.clone().add(V(Math.sin(O.P.yaw)*.015,-.06,Math.cos(O.P.yaw)*.015)),aim=face.clone().lerp(mouth,a);const fd=aim.clone().sub(eye).normalize();dir.lerp(fd,T.povF).normalize();if(a>0){const ofw=V(-Math.sin(O.P.yaw),0,-Math.cos(O.P.yaw));/* come in head-on along her facing direction so the lips meet the lens */const goal=mouth.clone().addScaledVector(V(Math.sin(O.P.yaw),0,Math.cos(O.P.yaw)),.3-.2*a);eye.lerp(goal,a*.9);dir.copy(mouth.clone().sub(eye).normalize());}}
   cam.position.copy(eye);cam.lookAt(eye.clone().add(dir));const fv=84-22*(T.povF||0)-10*a;if(Math.abs(cam.fov-fv)>.2){cam.fov=fv;cam.updateProjectionMatrix();}D.root.traverse(c=>c.layers.set(1));}
@@ -1046,6 +1047,6 @@ function loop(now){let dt=Math.min(.05,(now-last)/1000)*(window.__ts||1);last=no
     READY=true;$('loadBox').hidden=true;$('startBtn').disabled=false;$('startPov').disabled=false;window.__ok=1;}
   catch(e){$('loadTxt').textContent='불러오지 못했어요: '+e.message;console.error(e);}})();
 requestAnimationFrame(loop);
-window.__FX=FX;window.__R=R;window.__S=S;window.__g={dplay,hide,unhide,hop,stand2,ownerWhim,punish,naughtyPee,jailIn,dressDog,setWet,get T(){return T;},get D(){return D;},get O(){return O;},HOME,ST,V,THREE,cam,routine,startWalk,endWalk,endDay,doPee,doPoo,eat,acts,setPose,busy,endAct,note,get mode(){return mode;},WIN,KEY};
+window.__FX=FX;window.__R=R;window.__S=S;window.__g={get MAN(){return MAN;},get DOG2(){return DOG2;},bark,routine,FX,dplay,hide,unhide,hop,stand2,ownerWhim,punish,naughtyPee,jailIn,dressDog,setWet,get T(){return T;},get D(){return D;},get O(){return O;},HOME,ST,V,THREE,cam,routine,startWalk,endWalk,endDay,doPee,doPoo,eat,acts,setPose,busy,endAct,note,get mode(){return mode;},WIN,KEY};
 </script>
 </body></html>
