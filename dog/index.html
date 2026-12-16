@@ -557,7 +557,7 @@ function ownerUpdate(dt){const P=O.P;if(!O.home&&!O.walking){P.root.visible=fals
   else{base(P,O.carrying&&key==='idle'?'breathe':key,dt);if(O.carrying)holdArms(P);}
   bubbleUpdate(P,dt);}
 function carryPos(){const P=O.P;const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw));return P.pos.clone().addScaledVector(f,.3).setY(.98);}
-function holdArms(P){const c=carryPos();const r=V(Math.cos(P.yaw),0,-Math.sin(P.yaw));const B=P.B;
+function holdArms(P){const c=O.carrying&&D?D.pos.clone():carryPos();const r=V(Math.cos(P.yaw),0,-Math.sin(P.yaw));const B=P.B;
   ik2(B.LUpperArm,B.LForearm,B.LHand,c.clone().addScaledVector(r,.13).add(V(0,.06,0)),c.clone().addScaledVector(r,.5).add(V(0,-.4,0)));
   ik2(B.RUpperArm,B.RForearm,B.RHand,c.clone().addScaledVector(r,-.13).add(V(0,.06,0)),c.clone().addScaledVector(r,-.5).add(V(0,-.4,0)));}
 const chase=()=>({k:'chase'});
@@ -815,7 +815,7 @@ function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;FX.povFov=1;const h=
   const focus=!!face&&(O.carrying||T.kissT>0||(near&&T.act&&['scolded','frozen','held','bath','carried'].includes(T.act.k))||(near&&O.bubbleT>0));
   T.povF=(T.povF||0)+((focus?1:0)-(T.povF||0))*Math.min(1,dt*3);
   let a=0;if(T.kissT>0){T.kissT-=dt;const t=clamp((2.4-T.kissT)/2.4,0,1);a=Math.sin(Math.PI*t);if(t>.45&&!T.kissFx){T.kissFx=1;const e=document.createElement('div');e.className='bang kiss';e.textContent='💋';document.body.appendChild(e);setTimeout(()=>e.remove(),900);}}else T.kissFx=0;
-  if(face&&T.povF>.01){const fd=face.clone().sub(eye).normalize();dir.lerp(fd,T.povF).normalize();if(a>0)eye.lerp(face.clone().addScaledVector(fd,-.2),a*.82);}
+  if(face&&T.povF>.01){const mouth=face.clone().add(V(Math.sin(O.P.yaw)*.015,-.06,Math.cos(O.P.yaw)*.015)),aim=face.clone().lerp(mouth,a);const fd=aim.clone().sub(eye).normalize();dir.lerp(fd,T.povF).normalize();if(a>0){const ofw=V(-Math.sin(O.P.yaw),0,-Math.cos(O.P.yaw));/* come in head-on along her facing direction so the lips meet the lens */const goal=mouth.clone().addScaledVector(V(Math.sin(O.P.yaw),0,Math.cos(O.P.yaw)),.3-.2*a);eye.lerp(goal,a*.9);dir.copy(mouth.clone().sub(eye).normalize());}}
   cam.position.copy(eye);cam.lookAt(eye.clone().add(dir));const fv=84-22*(T.povF||0)-10*a;if(Math.abs(cam.fov-fv)>.2){cam.fov=fv;cam.updateProjectionMatrix();}D.root.visible=false;}
 /* ================= context actions ================= */
 let actSig='';
@@ -889,7 +889,7 @@ function worldUpdate(dt){if(D)D.scared=!!(T.jail||T.caught||(T.act&&['scolded','
   let gm=dt*(home?1:.5)*T.ff;if(T.ff>1&&home){let nx=1e9;for(const [t,k] of SCHED){let at=t;if(T.late&&['back','dinner','walk'].includes(k))at=t+150;if(!T.done[k+'@'+t]&&at>T.clock)nx=Math.min(nx,at);}if(T.clock+gm>nx)gm=Math.max(0,nx-T.clock+.01);}T.clock+=gm;needsUpdate(gm,dt);if(home)schedTick();
   T.bellT=Math.max(0,(T.bellT||0)-dt);T.birdT=Math.max(0,(T.birdT||0)-dt);T.greetT=Math.max(0,(T.greetT||0)-dt);thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;
   if(home){ownerUpdate(dt);
-    if(O.carrying){D.pos.copy(carryPos());D.yaw=O.P.yaw+Math.PI/2;}
+    if(O.carrying){D.pos.copy(carryPos());D.yaw=O.P.yaw+Math.PI/2;if(T.kissT>0){const t=clamp((2.4-T.kissT)/2.4,0,1),k=Math.min(1,Math.sin(Math.PI*t)*1.6);const f=ownerFace();if(f){const fw=V(Math.sin(O.P.yaw),0,Math.cos(O.P.yaw));D.pos.lerp(f.clone().addScaledVector(fw,.3).add(V(0,-.2,0)),k);D.yaw=O.P.yaw+Math.PI/2+angTo(O.P.yaw+Math.PI/2,O.P.yaw+Math.PI)*k;}}}
     for(const dd of [HOME.mDoor,HOME.bDoor,HOME.crate.door]){const u=dd.userData;u.a=lerp(u.a,u.t,Math.min(1,dt*3));dd.rotation.y=lerp(u.closed,u.open,u.a);}
     if(!HOME.mDoor.userData.t&&Math.hypot(D.pos.x+2.15,D.pos.z-2.35)<.35&&!T.closedNote){T.closedNote=1;note('closed');think('🚪 …방문이 닫혀 있다');}
     if(T.cmd){T.cmd.t-=dt;if(T.act&&T.act.k==='sit'){T.cmd=null;ownerSay('옳지~!! 잘했어 {n}!',1600);note('trained');treat();}else if(T.cmd.t<=0){T.cmd=null;ownerSay('…앉아! …에휴 몰라~',1600);note('cmdfail');}}
