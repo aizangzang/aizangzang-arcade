@@ -39,6 +39,8 @@ body:not([data-mode="world"]) .play{display:none!important}
 .btn:active,#acts button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
 #acts button{transition:transform .08s}
 @keyframes bang{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25) rotate(6deg);opacity:1}60%{transform:translate(-50%,-50%) scale(1) rotate(0)}100%{transform:translate(-50%,-60%) scale(1);opacity:0}}
+@keyframes kiss{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}30%{transform:translate(-50%,-50%) scale(1.3);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+.bang.kiss{-webkit-text-stroke:0;text-shadow:none;animation:kiss .9s ease-out forwards;font-size:110px}
 .bang{position:fixed;left:50%;top:34%;z-index:30;pointer-events:none;font:900 140px/1 system-ui,sans-serif;color:#ff3b30;-webkit-text-stroke:6px #000;text-shadow:6px 6px 0 #000;animation:bang .9s ease-out forwards}
 #nightV{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(0,0,10,.5) 100%);opacity:0;transition:opacity 1s}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,14,8,.55);z-index:10}
@@ -787,7 +789,7 @@ function dogControl(dt){const a=T.act;let mv=V();
   dogUpdate(D,dt,performance.now()/1000);
   // carried things
   if(T.carry==='ball'){D.nose(HOME.ball.position);HOME.ball.position.y-=.05;HOME.ball.rotation.y=D.yaw;}else if(T.ballFly){const f=T.ballFly;f.t+=dt*1.4;const k=Math.min(1,f.t);HOME.ball.position.lerpVectors(f.a,f.b,k);HOME.ball.position.y=lerp(f.a.y,0,k)+Math.sin(k*Math.PI)*.9;HOME.ball.rotation.x+=dt*8;if(k>=1)HOME.ball.rotation.x=0;if(k>=1){T.ballFly=null;noise(.08,600,'lowpass',.3);}}}
-const CAMS=[{n:'기본',d:1,pitch:null},{n:'멀리',d:1.7,pitch:null},{n:'위에서',d:1.6,pitch:1.15}];
+const CAMS=[{n:'기본',d:1,pitch:null},{n:'멀리',d:1.7,pitch:null},{n:'위에서',d:1.6,pitch:1.15},{n:'강아지 눈',d:1,pitch:null,pov:true}];
 // first wall between the dog and the camera, as a fraction of the way (1 = none)
 function wallHit(a,b){let best=1;const dx=b.x-a.x,dz=b.z-a.z;for(const r of HOME.wallR||[]){let t0=0,t1=1;for(const [p,d,lo,hi] of [[a.x,dx,r.x1,r.x2],[a.z,dz,r.z1,r.z2]]){if(Math.abs(d)<1e-6){if(p<lo||p>hi){t0=2;break;}continue;}let u=(lo-p)/d,v=(hi-p)/d;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)break;}if(t0<=t1&&t0>0.02&&t0<best)best=t0;}return best;}
 addEventListener('wheel',e=>{if(mode!=='world')return;T.zoom=clamp((T.zoom||1)*(e.deltaY>0?1.1:.9),.6,2.2);},{passive:true});
@@ -803,8 +805,18 @@ function camUpdate(dt){const pz=WIN.pinch;if(pz&&WIN.look){T.zoom=clamp(pz.z0*pz
     const hd=Math.hypot(cp.x-tg.x,cp.z-tg.z);if(hd<.8)cp.y=Math.max(cp.y,tg.y+1.1-hd*.6);}
   // the owner standing between the camera and the dog: look down over her shoulder instead
   if((O.home&&!O.hidden&&!O.lying&&T.loc==='home')||O.walking){const o=O.P.pos;const ex=cp.x-tg.x,ez=cp.z-tg.z,L2=ex*ex+ez*ez||1;const t=clamp(((o.x-tg.x)*ex+(o.z-tg.z)*ez)/L2,0,1);const dx=o.x-(tg.x+ex*t),dz=o.z-(tg.z+ez*t);if(Math.hypot(dx,dz)<.45&&t>.15){T.occ=Math.min(1,(T.occ||0)+dt*3);}else T.occ=Math.max(0,(T.occ||0)-dt*2);
-    if(T.occ>0){cp.lerp(tg.clone().add(V(ex*.75,1.25,ez*.75)),T.occ*.85);}}cam.position.lerp(cp,Math.min(1,dt*8));cam.lookAt(tg);if(T.pov)povCam(dt);}
-function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;const h=new THREE.Vector3();D.B.Head.getWorldPosition(h);const f=V(Math.sin(D.yaw),0,Math.cos(D.yaw));const eye=h.addScaledVector(f,.06*D.sc/.165).add(V(0,.02,0));eye.y+=Math.abs(Math.sin(performance.now()/95))*.012*Math.min(1,D.vel||0);const ly=T.camYaw+Math.PI,lp=-(T.camPitch-.32)*1.1+(O&&O.P&&D.pos.distanceTo(O.P.pos)<1.2?.35:0);const dir=V(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));cam.position.copy(eye);cam.lookAt(eye.add(dir));if(cam.fov!==84){cam.fov=84;cam.updateProjectionMatrix();}D.root.visible=false;}
+    if(T.occ>0){cp.lerp(tg.clone().add(V(ex*.75,1.25,ez*.75)),T.occ*.85);}}cam.position.lerp(cp,Math.min(1,dt*8));cam.lookAt(tg);if(T.pov||CAMS[T.camMode||0].pov)povCam(dt);else{if(D&&!D.root.visible)D.root.visible=true;if(cam.fov>=60&&FX.povFov){FX.povFov=0;resize();}closeUp(dt);}}
+function ownerFace(){if(!O||!O.P||!O.P.B.Bip01_Head)return null;const h=new THREE.Vector3();O.P.B.Bip01_Head.getWorldPosition(h);return h.add(V(Math.sin(O.P.yaw)*.09,.085,Math.cos(O.P.yaw)*.09));}
+// third person: during a kiss, frame both faces from the side
+function closeUp(dt){if(window.__camOv||!(T.kissT>0))return;T.kissT-=dt;const f=ownerFace();if(!f)return;const r=V(Math.cos(O.P.yaw),0,-Math.sin(O.P.yaw)),fw=V(Math.sin(O.P.yaw),0,Math.cos(O.P.yaw));const tgt=f.clone().add(V(0,-.08,0)).lerp(D.pos.clone().add(V(0,.15,0)),.4);const cp=f.clone().addScaledVector(r,.75).addScaledVector(fw,.5).add(V(0,-.08,0));cam.position.lerp(cp,Math.min(1,dt*5));cam.lookAt(tgt);}
+function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;FX.povFov=1;const h=new THREE.Vector3();D.B.Head.getWorldPosition(h);const f=V(Math.sin(D.yaw),0,Math.cos(D.yaw));const eye=h.addScaledVector(f,.06*D.sc/.165).add(V(0,.02,0));eye.y+=Math.abs(Math.sin(performance.now()/95))*.012*Math.min(1,D.vel||0);const ly=T.camYaw+Math.PI,lp=-(T.camPitch-.32)*1.1+(O&&O.P&&D.pos.distanceTo(O.P.pos)<1.2?.35:0);let dir=V(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));
+  // close moments with the owner: look up at her face; a kiss brings her face right up to you
+  const face=ownerFace(),near=face&&O.home&&!O.hidden&&D.pos.distanceTo(O.P.pos)<1.4;
+  const focus=!!face&&(O.carrying||T.kissT>0||(near&&T.act&&['scolded','frozen','held','bath','carried'].includes(T.act.k))||(near&&O.bubbleT>0));
+  T.povF=(T.povF||0)+((focus?1:0)-(T.povF||0))*Math.min(1,dt*3);
+  let a=0;if(T.kissT>0){T.kissT-=dt;const t=clamp((2.4-T.kissT)/2.4,0,1);a=Math.sin(Math.PI*t);if(t>.45&&!T.kissFx){T.kissFx=1;const e=document.createElement('div');e.className='bang kiss';e.textContent='💋';document.body.appendChild(e);setTimeout(()=>e.remove(),900);}}else T.kissFx=0;
+  if(face&&T.povF>.01){const fd=face.clone().sub(eye).normalize();dir.lerp(fd,T.povF).normalize();if(a>0)eye.lerp(face.clone().addScaledVector(fd,-.2),a*.82);}
+  cam.position.copy(eye);cam.lookAt(eye.clone().add(dir));const fv=84-22*(T.povF||0)-10*a;if(Math.abs(cam.fov-fv)>.2){cam.fov=fv;cam.updateProjectionMatrix();}D.root.visible=false;}
 /* ================= context actions ================= */
 let actSig='';
 function wiggle(){whine(.1);D.yaw+=rnd(-.5,.5);note('wiggle');if(O.home&&!O.lineCd2){O.lineCd2=1;setTimeout(()=>O.lineCd2=0,2500);ownerSay(pick(['가만히 있어~','어허! 금방 끝나~','버둥거려도 소용없어~']),1600);}}
@@ -867,7 +879,7 @@ function ownerWhim(){const m=T.clock%1440;const wnd=(m>=455&&m<=495)||(m>=1290&&
   if(k==='dress'){const c=pick(['knit','hood']);oq(say(pick(['{n}~ 옷 입자!','언니가 옷 사왔지롱~','이거 입혀보자 {n}~']),1.6),...carryTo('L0'),anim('crouch',2.6,{once:true}),fn(()=>{dressDog(D,c);note('dressed');think('👕 …이게 뭐야');noise(.6,2500,'highpass',.1);}),say('꺄 귀여워!!!',1.2),fn(()=>{putDown(D.pos.clone());}),fn(()=>{O.idleKey='phone';}),say('사진 찍어야지~',1),fn(()=>{flash();note('photo');}),wait(1));}
   else if(k==='photo'){oq(goto(D.pos.clone().add(V(rnd(-1,1),0,1.1))),face(()=>D.pos),fn(()=>{O.idleKey='phone';}),say('{n} 여기 봐~ 하나, 둘…',1.6),fn(()=>{flash();const a=Math.abs(angTo(D.yaw,Math.atan2(P.pos.x-D.pos.x,P.pos.z-D.pos.z)));if(a<.7){note('photo');ownerSay('잘 나왔다~ 우리 {n} 모델이네',1800);}else{note('blurry');ownerSay('아 또 딴 데 본다… 한 번만 더!',1800);}}),wait(2),fn(()=>{O.idleKey=null;}));}
   else if(k==='train'){oq(goto(D.pos.clone().add(V(.9,0,.5))),face(()=>D.pos),say('{n}, 앉아!',1.2),fn(()=>{T.cmd={k:'sit',t:6};think('🐾 (앉으라고…?)');}),wait(6.2));}
-  else if(k==='cuddle'){oq(...carryTo(nearestNode(D.pos),'아이구 우리 애기~'),say('뽀뽀~ 쪽쪽',1.6),fn(()=>{noise(.06,3000,'highpass',.2);noise(.06,3000,'highpass',.2,.25);note('cuddle');T.needs.lon=0;}),wait(1.5),anim('crouch',.8,{once:true}),fn(()=>putDown(D.pos.clone())));}
+  else if(k==='cuddle'){oq(...carryTo(nearestNode(D.pos),'아이구 우리 애기~'),fn(()=>{T.kissT=2.4;}),say('뽀뽀~ 쪽쪽',1.6),fn(()=>{noise(.06,3000,'highpass',.2);noise(.06,3000,'highpass',.2,.25);note('cuddle');T.needs.lon=0;}),wait(1.5),anim('crouch',.8,{once:true}),fn(()=>putDown(D.pos.clone())));}
   else if(k==='bath'){oq(say('{n}~ 목욕하자!',1.4),...carryTo('bathIn'),fn(()=>{putDown(V(2.6,0,3.35));D.yaw=-Math.PI/2;T.act={k:'bath',t:0,dur:99};setPose(D,'sit');}),anim('crouch',3.5,{once:true}),fn(()=>{setWet(D,1);noise(4,2500,'bandpass',.08);think('🛁 싫어어어');}),say('거품 거품~',1.6),wait(2),say('헹구자~ 착하지~',1.4),fn(()=>noise(3,2500,'bandpass',.08)),wait(2.5),say('수건으로 닦닦~',1.4),wait(1.5),
       say('드라이기 무서워도 참아~',1.6),fn(()=>{note('dryer');T.dry=4.5;}),wait(4.6),fn(()=>{setWet(D,0);T.act=null;setPose(D,null);note('bath');think('✨ 뽀송뽀송…');}),say('뽀송뽀송~ 향기 나!',1.6));}
   return true;}
