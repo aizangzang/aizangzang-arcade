@@ -101,6 +101,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -168,7 +169,7 @@ function treatSnd(){tone(700,1100,.12,.15,'triangle');}
 function msg(t){const e=$('msg');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 let thinkT=0;function think(t,s=3){const e=$('think');e.textContent=t;e.style.opacity=1;thinkT=s;}
-const DEV={hide:'🙈 숨기',found:'😱 숨었다가 들킴',hidok:'😮‍💨 숨어서 버팀 (주인 포기)',hop:'🦘 폴짝 점프',stand2:'🧍 두 발로 서기',bowlpee:'😈 밥그릇에 쉬',sofapee:'😈 소파에 쉬',bedpee:'😈 주인 이불에 쉬',tissue:'🧻 휴지 다 뜯어놓음',caughtBad:'😱 딱 걸림',confused:'😟 왜 혼나는지 모르고 혼남',nosed:'👃 사고 친 데 코 박고 혼남',notreat:'🚫 간식 압수',crate:'🔒 켄넬에 갇힘',bathlock:'🔒 화장실에 갇힘',jailwhine:'🥺 갇혀서 낑낑',scratch:'🐾 문 긁어봄 (안 열림)',hush:'🤫 "조용히 해!"',released:'🔓 주인이 꺼내줌',carried:'🤲 번쩍 안겨서 옮겨짐',wiggle:'😣 버둥버둥 (소용없음)',dressed:'👕 억지로 옷 입혀짐',padding:'🧥 산책 전 패딩 입혀짐',undress:'😮‍💨 옷 벗겨짐',bath:'🛁 강제 목욕',shake:'🫨 부르르 털기',dryer:'💨 드라이기 바람',photo:'📸 사진 찍힘',blurry:'📸 딴 데 봐서 흔들림',trained:'🐾 "앉아!" 성공',cmdfail:'🤷 못 알아들은 척',cuddle:'😘 뽀뽀 당함',closed:'🚪 방문 닫혀 있음',putbed:'🛏️ 주인이 재워줌',caught:'🫥 도망가다 잡힘',wake:'⏰ 주인 알람에 같이 깸',meal:'🍖 사료 먹기',water:'💧 물 마시기',forgot:'🫙 주인이 밥 까먹음',empty:'🥣 빈 그릇 핥기',beg:'🥺 밥 달라고 낑낑',padpee:'💛 패드에 쉬',padpoo:'💩 패드에 응가',praised:'🥰 잘했다고 칭찬받음',treat:'🦴 간식 받음',padwet:'😣 축축한 패드…',hold:'😖 쉬 참기',dirtypee:'💦 젖은 패드에 그냥 쌈',floorpee:'🫣 바닥에 쉬',floorpoo:'🫣 바닥에 응가',accident:'😭 못 참고 실수',scolded:'😔 혼남',cleaned:'🧻 주인이 치워줌',padnew:'✨ 새 패드',leave:'🚪 주인 출근',waitdoor:'🚪 문 앞에서 기다리기',alone:'🏠 혼자 집 보기',bell:'🔔 택배 초인종에 짖음',shoe:'👟 신발 물어뜯기',shoefound:'😱 신발 들킴',back:'🎉 주인 왔다!',jump:'🦘 반가워서 점프',window:'🪟 창밖 구경',bird:'🐦 새 보고 짖음',bed:'🛏️ 주인 침대에 올라감',offbed:'🙅 침대에서 내려와!',sleep:'💤 낮잠',nightsleep:'🌙 같이 잠',nightbark:'🌃 밤에 짖어서 혼남',ball:'⚽ 공 물어오기',fetch:'🎾 공놀이',pet:'🤲 쓰다듬 받기',belly:'🐾 배 만져주기',spin:'🌀 꼬리 잡기',zoomies:'💨 우다다',walk:'🦮 산책',dragged:'😵 줄에 끌려감',sniff:'👃 냄새 탐험',mark:'🚩 전봇대 영역 표시',rinse:'🍼 주인이 물 뿌려줌',poobag:'🛍️ 주인이 응가 주움',bone:'🍗 길바닥 뼈 주워먹기',spit:'😤 "퉤 해!"',buttsniff:'🐕 다른 강아지랑 인사',cat:'🐈 고양이 보고 흥분',kid:'🧒 꼬마가 쓰다듬음',paws:'🧼 발 닦기',nowalk:'😞 오늘은 산책 없음',late:'🌙 주인 늦게 옴',day:'📅 하루 끝'};
+const DEV={mirror:'🪞 거울 속 강아지랑 눈싸움',hide:'🙈 숨기',found:'😱 숨었다가 들킴',hidok:'😮‍💨 숨어서 버팀 (주인 포기)',hop:'🦘 폴짝 점프',stand2:'🧍 두 발로 서기',bowlpee:'😈 밥그릇에 쉬',sofapee:'😈 소파에 쉬',bedpee:'😈 주인 이불에 쉬',tissue:'🧻 휴지 다 뜯어놓음',caughtBad:'😱 딱 걸림',confused:'😟 왜 혼나는지 모르고 혼남',nosed:'👃 사고 친 데 코 박고 혼남',notreat:'🚫 간식 압수',crate:'🔒 켄넬에 갇힘',bathlock:'🔒 화장실에 갇힘',jailwhine:'🥺 갇혀서 낑낑',scratch:'🐾 문 긁어봄 (안 열림)',hush:'🤫 "조용히 해!"',released:'🔓 주인이 꺼내줌',carried:'🤲 번쩍 안겨서 옮겨짐',wiggle:'😣 버둥버둥 (소용없음)',dressed:'👕 억지로 옷 입혀짐',padding:'🧥 산책 전 패딩 입혀짐',undress:'😮‍💨 옷 벗겨짐',bath:'🛁 강제 목욕',shake:'🫨 부르르 털기',dryer:'💨 드라이기 바람',photo:'📸 사진 찍힘',blurry:'📸 딴 데 봐서 흔들림',trained:'🐾 "앉아!" 성공',cmdfail:'🤷 못 알아들은 척',cuddle:'😘 뽀뽀 당함',closed:'🚪 방문 닫혀 있음',putbed:'🛏️ 주인이 재워줌',caught:'🫥 도망가다 잡힘',wake:'⏰ 주인 알람에 같이 깸',meal:'🍖 사료 먹기',water:'💧 물 마시기',forgot:'🫙 주인이 밥 까먹음',empty:'🥣 빈 그릇 핥기',beg:'🥺 밥 달라고 낑낑',padpee:'💛 패드에 쉬',padpoo:'💩 패드에 응가',praised:'🥰 잘했다고 칭찬받음',treat:'🦴 간식 받음',padwet:'😣 축축한 패드…',hold:'😖 쉬 참기',dirtypee:'💦 젖은 패드에 그냥 쌈',floorpee:'🫣 바닥에 쉬',floorpoo:'🫣 바닥에 응가',accident:'😭 못 참고 실수',scolded:'😔 혼남',cleaned:'🧻 주인이 치워줌',padnew:'✨ 새 패드',leave:'🚪 주인 출근',waitdoor:'🚪 문 앞에서 기다리기',alone:'🏠 혼자 집 보기',bell:'🔔 택배 초인종에 짖음',shoe:'👟 신발 물어뜯기',shoefound:'😱 신발 들킴',back:'🎉 주인 왔다!',jump:'🦘 반가워서 점프',window:'🪟 창밖 구경',bird:'🐦 새 보고 짖음',bed:'🛏️ 주인 침대에 올라감',offbed:'🙅 침대에서 내려와!',sleep:'💤 낮잠',nightsleep:'🌙 같이 잠',nightbark:'🌃 밤에 짖어서 혼남',ball:'⚽ 공 물어오기',fetch:'🎾 공놀이',pet:'🤲 쓰다듬 받기',belly:'🐾 배 만져주기',spin:'🌀 꼬리 잡기',zoomies:'💨 우다다',walk:'🦮 산책',dragged:'😵 줄에 끌려감',sniff:'👃 냄새 탐험',mark:'🚩 전봇대 영역 표시',rinse:'🍼 주인이 물 뿌려줌',poobag:'🛍️ 주인이 응가 주움',bone:'🍗 길바닥 뼈 주워먹기',spit:'😤 "퉤 해!"',buttsniff:'🐕 다른 강아지랑 인사',cat:'🐈 고양이 보고 흥분',kid:'🧒 꼬마가 쓰다듬음',paws:'🧼 발 닦기',nowalk:'😞 오늘은 산책 없음',late:'🌙 주인 늦게 옴',day:'📅 하루 끝'};
 let DIARY={};try{DIARY=JSON.parse(localStorage.getItem('dog_diary')||'{}');}catch(e){}
 function note(k,line){if(T.today)T.today.push(line||DEV[k]);const first=!DIARY[k];DIARY[k]=(DIARY[k]||0)+1;try{localStorage.setItem('dog_diary',JSON.stringify(DIARY));}catch(e){}if(first&&mode!=='title')toast('📔 '+DEV[k]);}
 function diaryHTML(){const n=Object.keys(DEV).filter(k=>DIARY[k]).length;let days=0;try{days=+localStorage.getItem('dog_days')||0;}catch(e){}return `<h2>📔 멍멍 일기</h2><p>함께한 날 ${days}일 · 겪은 일 ${n}/${Object.keys(DEV).length}</p><div class="dgrid">${Object.entries(DEV).map(([k,v])=>`<div class="${DIARY[k]?'':'no'}">${DIARY[k]?v:'???'}</div>`).join('')}</div>`;}
@@ -341,7 +342,7 @@ function buildHome(){M.white=std({color:0xf4f2ee,roughness:.55});M.gloss=std({co
   const H=new THREE.Group();S.add(H);HOME.g=H;const o={parent:H};const WH=2.35;
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,11),M.floor);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,.5);floor.receiveShadow=true;H.add(floor);
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(12,12.6),M.white);ceil.rotation.x=Math.PI/2;ceil.position.set(0,WH,-.3);ceil.castShadow=true;H.add(ceil);HOME.ceil=ceil;
-  box(2.4,.012,2.8,M.btile,2.4,.006,2.8,{...o,cast:false});box(3.4,.03,1.4,M.etile,-.5,.004,5.3,{...o,cast:false});
+  box(2.4,.012,2.8,M.etile,2.4,.006,2.8,{...o,cast:false});box(3.4,.03,1.4,M.etile,-.5,.004,5.3,{...o,cast:false});
   // walls: segments with door gaps; every segment also blocks the dog and gets a white skirting board
   const skirt=std({color:0xf2f0ea,roughness:.5});
   const wall=(x1,z1,x2,z2,gaps=[],mat=M.wall)=>{const horiz=z1===z2;const a=horiz?x1:z1,b=horiz?x2:z2;const cuts=[a,...gaps.flat(),b];
@@ -402,7 +403,7 @@ function buildHome(){M.white=std({color:0xf4f2ee,roughness:.55});M.gloss=std({co
   HOME.shoes=[];for(const [x,z,r] of [[-.2,5.35,.2],[.12,5.45,-.15]]){const s=new THREE.Group();s.position.set(x,0,z);s.rotation.y=r;H.add(s);box(.11,.08,.28,std({color:0xf0f0f0,roughness:.6}),0,.045,0,{parent:s,r:.03});box(.115,.025,.29,M.dark,0,.012,0,{parent:s});s.userData.chew=0;HOME.shoes.push(s);}
   HOME.hook=V(.78,1.3,4.7);const leashCoil=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,16),std({color:0xd23b3b,roughness:.6}));leashCoil.position.copy(HOME.hook);H.add(leashCoil);HOME.leashCoil=leashCoil;
   // 화장실 (seen through the open door) and slippers
-  box(.45,.42,.6,M.white,3.25,.21,3.8,{...o,r:.08});box(.55,.15,.42,M.white,1.6,.85,1.65,{...o,r:.05});box(.5,.7,.02,std({color:0xcfd8de,metalness:.9,roughness:.05}),1.6,1.5,1.47,o);
+  
   for(const dz of [-.08,.08])box(.11,.03,.26,std({color:0x6aa0c8,roughness:.6}),1.55,.015,2.4+dz,o);
   // 안방: queen bed (head to the west wall), side table, wardrobe
   const bedTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#f3efe8';g.fillRect(0,0,w,h);g.strokeStyle='rgba(190,180,165,.5)';g.lineWidth=2;for(let i=0;i<w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();}});
@@ -504,7 +505,58 @@ function ambUpdate(dt){if(!AC||!sndOn){return;}const world=mode==='world'&&!paus
   const moving=(D.vel||0)>.25&&!O?.carrying&&!(T.act&&!['hop'].includes(T.act.k));
   if(moving){AMB.st+=dt*D.vel*2.6;if(AMB.st>=1){AMB.st=0;const tile=home&&((D.pos.x>1.2&&D.pos.x<3.6&&D.pos.z>1.4&&D.pos.z<4.2)||D.pos.z>4.6);if(!home)noise(.03,900,'bandpass',.03);else if(tile)noise(.02,5200,'highpass',.035);else if(T.onBed)noise(.04,500,'lowpass',.02);else noise(.022,2600,'bandpass',.04,0,2);}}}
 function blobUpdate(){for(const b of BLOBS){const f=b.follow();if(!f){b.m.visible=false;continue;}b.m.visible=true;b.m.position.set(f.p.x,(f.y||0)+.006,f.p.z);b.m.rotation.z=-(f.yaw||0);const k=f.lift?Math.max(.35,1-f.lift*2.2):1;b.m.scale.set(b.sx*k,b.sz*k,1);b.m.material.opacity=.9*k;}}
-function upgradeHome(){
+/* ---------- mirrors: they see the dog even when the camera is the dog's own eyes (layer 1) ---------- */
+const MIRRORS=[];
+function mirror(w,h,x,y,z,ry,frameC=0xd8d2c8){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;HOME.g.add(g);
+  const res=LOW?256:512;const m=new Reflector(new THREE.PlaneGeometry(w,h),{textureWidth:res,textureHeight:Math.round(res*h/w),color:0xd9dde0,clipBias:.003});m.position.z=.012;g.add(m);m.camera.layers.enable(1);
+  const ob=m.onBeforeRender;m.onBeforeRender=function(r,sc,c){if(c!==cam)return;if(m._f===FX.frame)return;m._f=FX.frame;const wp=new THREE.Vector3();m.getWorldPosition(wp);if(wp.distanceTo(cam.position)>5)return;ob.apply(this,arguments);};
+  const fm=std({color:frameC,roughness:.5});box(w+.06,.03,.03,fm,0,h/2+.015,0,{parent:g});box(w+.06,.03,.03,fm,0,-h/2-.015,0,{parent:g});box(.03,h,.03,fm,-w/2-.015,0,0,{parent:g});box(.03,h,.03,fm,w/2+.015,0,0,{parent:g});
+  MIRRORS.push({m,g,x,z,ry});return m;}
+/* ---------- a proper Korean apartment bathroom ---------- */
+function buildBath(){const H=HOME.g,o={parent:H},X1=1.2,X2=3.6,Z1=1.4,Z2=4.2,WH=2.35;
+  const tileW=M.btile,gloss=std({color:0xf7f7f5,roughness:.12}),chrome=std({color:0xd9dde0,metalness:.55,roughness:.18}),ceram=std({color:0xfbfbfa,roughness:.08});
+  // wall tiles on the inside faces (door gap on the west wall z 2.0-2.8)
+  const wt=(w,h,x,y,z,ry)=>{const b=box(w,h,.012,pmat('long_white_tiles',[w*2.6,h*2.6],{roughness:.18}),x,y,z,{parent:H,cast:false});b.rotation.y=ry;return b;};
+  wt(X2-X1,WH,(X1+X2)/2,WH/2,Z1+.02,0);wt(X2-X1,WH,(X1+X2)/2,WH/2,Z2-.02,Math.PI);wt(Z2-Z1,WH,X2-.02,WH/2,(Z1+Z2)/2,-Math.PI/2);
+  wt(2.0-Z1,WH,X1+.02,WH/2,(Z1+2.0)/2,Math.PI/2);wt(Z2-2.8,WH,X1+.02,WH/2,(2.8+Z2)/2,Math.PI/2);wt(.8,WH-2.05,X1+.02,(WH+2.05)/2,2.4,Math.PI/2);
+  // ceiling: white panel, square light, extractor grille
+  box(X2-X1,.02,Z2-Z1,std({color:0xf4f4f2,roughness:.4}),(X1+X2)/2,WH-.02,(Z1+Z2)/2,{parent:H,cast:false});
+  box(.5,.012,.5,std({color:0xffffff,emissive:0xfffaf0,emissiveIntensity:.8}),2.4,WH-.035,2.8,{parent:H,cast:false});
+  const gr=box(.22,.01,.22,std({color:0xdddddd,roughness:.6}),3.2,WH-.035,3.9,{parent:H,cast:false});
+  // toilet against the east wall, facing west
+  const T=new THREE.Group();T.position.set(3.22,0,3.75);T.rotation.y=-Math.PI/2;H.add(T);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.16,.12,.36,20),ceram);base.position.set(0,.18,.05);base.scale.z=1.25;T.add(base);
+  const bowl=new THREE.Mesh(new THREE.LatheGeometry([V(0,0),V(.15,.01),V(.2,.07),V(.21,.1),V(.19,.11)].map(p=>new THREE.Vector2(p.x,p.y)),24),ceram);bowl.position.set(0,.33,.05);bowl.scale.z=1.25;T.add(bowl);
+  const seat=new THREE.Mesh(new THREE.TorusGeometry(.17,.025,8,24),gloss);seat.rotation.x=Math.PI/2;seat.position.set(0,.45,.07);seat.scale.y=1.25;T.add(seat);
+  const lid=box(.36,.03,.42,gloss,0,.62,-.13,{parent:T});lid.rotation.x=-1.35;
+  box(.42,.4,.18,ceram,0,.66,-.24,{parent:T,r:.03});box(.1,.02,.04,chrome,.12,.87,-.24,{parent:T});
+  COL.push({x1:2.95,z1:3.5,x2:3.6,z2:4.0,zone:'toilet'});
+  // toilet roll + bidet seat panel
+  cyl(.055,.055,.1,std({color:0xffffff,roughness:1}),3.57,.68,3.35,16,H).rotation.x=Math.PI/2;box(.04,.02,.14,chrome,3.59,.74,3.35,o);
+  // vanity on the north wall with a mirror cabinet
+  box(.75,.6,.46,std({color:0xffffff,roughness:.2}),1.75,.3,Z1+.25,{parent:H,col:'vanity'});
+  box(.78,.04,.5,std({color:0xe9e7e2,roughness:.1}),1.75,.62,Z1+.27,o);box(.006,.5,.01,std({color:0x9a9a9a}),1.75,.3,Z1+.485,o);for(const dx of [-.06,.06])box(.012,.12,.02,chrome,1.75+dx,.42,Z1+.495,o);box(.73,.06,.012,std({color:0xcfcfcf,roughness:.6}),1.75,.04,Z1+.485,o);
+  const basin=new THREE.Mesh(new THREE.LatheGeometry([V(0,-.1),V(.15,-.09),V(.2,-.02),V(.22,.02)].map(p=>new THREE.Vector2(p.x,p.y)),24,0,Math.PI*2),new THREE.MeshStandardMaterial({color:0xfbfbfa,roughness:.08,side:THREE.DoubleSide}));basin.position.set(1.75,.66,Z1+.27);basin.scale.z=.8;H.add(basin);
+  cyl(.015,.015,.16,chrome,1.75,.74,Z1+.08,12,H);const sp=cyl(.012,.012,.12,chrome,1.75,.82,Z1+.13,12,H);sp.rotation.x=Math.PI/2;
+  box(.8,.62,.13,std({color:0xffffff,roughness:.25}),1.75,1.55,Z1+.07,o);mirror(.72,.54,1.75,1.55,Z1+.14,0,0xffffff);
+  // cup, toothbrushes, soap pump on the counter
+  cyl(.03,.028,.09,std({color:0x9fd3c7,roughness:.4}),1.47,.69,Z1+.42,12,H);for(const dx of [-.008,.01]){const tb=cyl(.004,.004,.16,std({color:dx<0?0xff7aa2:0x5aa8ff}),1.47+dx,.78,Z1+.42,6,H);tb.rotation.z=dx*8;}
+  cyl(.028,.032,.12,std({color:0xf2c4a0,roughness:.3}),2.05,.7,Z1+.42,12,H);cyl(.006,.006,.05,chrome,2.05,.785,Z1+.42,8,H);
+  // shower corner (south-east) with glass screen, rain head, niche bottles, drain
+  const glass=new THREE.MeshPhysicalMaterial({color:0xeef6f8,transparent:true,opacity:.18,roughness:.05,depthWrite:false});
+  const gs=box(.012,1.9,.9,glass,2.75,.97,Z1+.6,{parent:H,cast:false});box(.02,1.92,.02,chrome,2.75,.98,Z1+1.06,o);COL.push({x1:2.72,z1:Z1,x2:2.78,z2:Z1+1.05,zone:'glass'});
+  cyl(.11,.11,.015,chrome,3.25,2.1,Z1+.45,24,H);box(.02,.02,.35,chrome,3.25,2.12,Z1+.25,o);box(.02,.9,.02,chrome,3.57,1.55,Z1+.45,o);
+  box(.36,.012,.12,chrome,3.5,1.15,Z1+.75,o);[[0xff9eb6,3.42],[0x6fc3df,3.5],[0xffd36e,3.58]].forEach(([c,x])=>cyl(.025,.025,.17,std({color:c,roughness:.3}),x,1.24,Z1+.75,12,H));
+  cyl(.06,.06,.004,std({color:0x9aa0a6,metalness:.8,roughness:.4}),3.2,.014,Z1+.5,16,H);
+  // towel bar with towels on the south wall, laundry basket, bin, bath mat
+  box(.6,.02,.02,chrome,1.85,1.3,Z2-.06,o);box(.26,.5,.03,std({color:0xffffff,roughness:1}),1.7,1.08,Z2-.07,o);box(.26,.44,.03,std({color:0xa8d8c8,roughness:1}),2.0,1.11,Z2-.07,o);
+  cyl(.17,.14,.45,std({color:0xc9b28f,roughness:.95}),1.5,.225,Z2-.3,16,H);COL.push({x1:1.33,z1:Z2-.47,x2:1.67,z2:Z2,zone:'basket'});
+  cyl(.1,.09,.28,std({color:0xdfe3e6,roughness:.4}),3.45,.14,Z2-.2,16,H);
+  box(.55,.012,.38,std({color:0x9fc6e6,roughness:1}),1.55,.01,2.4,{parent:H,cast:false});
+  HOME.bathMirror=MIRRORS[MIRRORS.length-1];}
+function upgradeHome(){buildBath();
+  // a full-length mirror in the hall, low enough for a dog
+  HOME.hallMirror=mirror(.5,1.45,-2.16,.76,3.7,Math.PI/2,0xb58a5c);
   // skirting boards along every wall
   const sk=std({color:0xe6e0d6,roughness:.5});for(const r of HOME.wallR||[]){const w=r.x2-r.x1,d=r.z2-r.z1;if(w<.05&&d<.05)continue;box(w+.03,.08,d+.03,sk,(r.x1+r.x2)/2,.04,(r.z1+r.z2)/2,{parent:HOME.g,cast:false});}
   // glass lets the sun through
@@ -805,18 +857,18 @@ function camUpdate(dt){const pz=WIN.pinch;if(pz&&WIN.look){T.zoom=clamp(pz.z0*pz
     const hd=Math.hypot(cp.x-tg.x,cp.z-tg.z);if(hd<.8)cp.y=Math.max(cp.y,tg.y+1.1-hd*.6);}
   // the owner standing between the camera and the dog: look down over her shoulder instead
   if((O.home&&!O.hidden&&!O.lying&&T.loc==='home')||O.walking){const o=O.P.pos;const ex=cp.x-tg.x,ez=cp.z-tg.z,L2=ex*ex+ez*ez||1;const t=clamp(((o.x-tg.x)*ex+(o.z-tg.z)*ez)/L2,0,1);const dx=o.x-(tg.x+ex*t),dz=o.z-(tg.z+ez*t);if(Math.hypot(dx,dz)<.45&&t>.15){T.occ=Math.min(1,(T.occ||0)+dt*3);}else T.occ=Math.max(0,(T.occ||0)-dt*2);
-    if(T.occ>0){cp.lerp(tg.clone().add(V(ex*.75,1.25,ez*.75)),T.occ*.85);}}cam.position.lerp(cp,Math.min(1,dt*8));cam.lookAt(tg);if(T.pov||CAMS[T.camMode||0].pov)povCam(dt);else{if(D&&!D.root.visible)D.root.visible=true;if(cam.fov>=60&&FX.povFov){FX.povFov=0;resize();}closeUp(dt);}}
+    if(T.occ>0){cp.lerp(tg.clone().add(V(ex*.75,1.25,ez*.75)),T.occ*.85);}}cam.position.lerp(cp,Math.min(1,dt*8));cam.lookAt(tg);if(T.pov||CAMS[T.camMode||0].pov)povCam(dt);else{if(D&&D.root.children[0]&&!D.root.children[0].layers.isEnabled(0))D.root.traverse(c=>c.layers.set(0));if(cam.fov>=60&&FX.povFov){FX.povFov=0;resize();}closeUp(dt);}}
 function ownerFace(){if(!O||!O.P||!O.P.B.Bip01_Head)return null;const h=new THREE.Vector3();O.P.B.Bip01_Head.getWorldPosition(h);return h.add(V(Math.sin(O.P.yaw)*.09,.085,Math.cos(O.P.yaw)*.09));}
 // third person: during a kiss, frame both faces from the side
 function closeUp(dt){if(window.__camOv||!(T.kissT>0))return;T.kissT-=dt;const f=ownerFace();if(!f)return;const r=V(Math.cos(O.P.yaw),0,-Math.sin(O.P.yaw)),fw=V(Math.sin(O.P.yaw),0,Math.cos(O.P.yaw));const tgt=f.clone().add(V(0,-.08,0)).lerp(D.pos.clone().add(V(0,.15,0)),.4);const cp=f.clone().addScaledVector(r,.75).addScaledVector(fw,.5).add(V(0,-.08,0));cam.position.lerp(cp,Math.min(1,dt*5));cam.lookAt(tgt);}
-function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;FX.povFov=1;const h=new THREE.Vector3();D.B.Head.getWorldPosition(h);const f=V(Math.sin(D.yaw),0,Math.cos(D.yaw));const eye=h.addScaledVector(f,.06*D.sc/.165).add(V(0,.02,0));eye.y+=Math.abs(Math.sin(performance.now()/95))*.012*Math.min(1,D.vel||0);const ly=T.camYaw+Math.PI,lp=-(T.camPitch-.32)*1.1+(O&&O.P&&D.pos.distanceTo(O.P.pos)<1.2?.35:0);let dir=V(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));
+function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;FX.povFov=1;const h=new THREE.Vector3();D.B.Head.getWorldPosition(h);const f=V(Math.sin(D.yaw),0,Math.cos(D.yaw));const eye=h.addScaledVector(f,.15*D.sc/.165).add(V(0,.025,0));eye.y+=Math.abs(Math.sin(performance.now()/95))*.012*Math.min(1,D.vel||0);const ly=T.camYaw+Math.PI,lp=-(T.camPitch-.32)*1.1+(O&&O.P&&D.pos.distanceTo(O.P.pos)<1.2?.35:0);let dir=V(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));
   // close moments with the owner: look up at her face; a kiss brings her face right up to you
   const face=ownerFace(),near=face&&O.home&&!O.hidden&&D.pos.distanceTo(O.P.pos)<1.4;
   const focus=!!face&&(O.carrying||T.kissT>0||(near&&T.act&&['scolded','frozen','held','bath','carried'].includes(T.act.k))||(near&&O.bubbleT>0));
   T.povF=(T.povF||0)+((focus?1:0)-(T.povF||0))*Math.min(1,dt*3);
   let a=0;if(T.kissT>0){T.kissT-=dt;const t=clamp((2.4-T.kissT)/2.4,0,1);a=Math.sin(Math.PI*t);if(t>.45&&!T.kissFx){T.kissFx=1;const e=document.createElement('div');e.className='bang kiss';e.textContent='💋';document.body.appendChild(e);setTimeout(()=>e.remove(),900);}}else T.kissFx=0;
   if(face&&T.povF>.01){const mouth=face.clone().add(V(Math.sin(O.P.yaw)*.015,-.06,Math.cos(O.P.yaw)*.015)),aim=face.clone().lerp(mouth,a);const fd=aim.clone().sub(eye).normalize();dir.lerp(fd,T.povF).normalize();if(a>0){const ofw=V(-Math.sin(O.P.yaw),0,-Math.cos(O.P.yaw));/* come in head-on along her facing direction so the lips meet the lens */const goal=mouth.clone().addScaledVector(V(Math.sin(O.P.yaw),0,Math.cos(O.P.yaw)),.3-.2*a);eye.lerp(goal,a*.9);dir.copy(mouth.clone().sub(eye).normalize());}}
-  cam.position.copy(eye);cam.lookAt(eye.clone().add(dir));const fv=84-22*(T.povF||0)-10*a;if(Math.abs(cam.fov-fv)>.2){cam.fov=fv;cam.updateProjectionMatrix();}D.root.visible=false;}
+  cam.position.copy(eye);cam.lookAt(eye.clone().add(dir));const fv=84-22*(T.povF||0)-10*a;if(Math.abs(cam.fov-fv)>.2){cam.fov=fv;cam.updateProjectionMatrix();}D.root.traverse(c=>c.layers.set(1));}
 /* ================= context actions ================= */
 let actSig='';
 function wiggle(){whine(.1);D.yaw+=rnd(-.5,.5);note('wiggle');if(O.home&&!O.lineCd2){O.lineCd2=1;setTimeout(()=>O.lineCd2=0,2500);ownerSay(pick(['가만히 있어~','어허! 금방 끝나~','버둥거려도 소용없어~']),1600);}}
@@ -829,7 +881,7 @@ function acts(){const A=[];const N=T.needs,home=T.loc==='home',p=D.pos;if(T.act)
   if(T.choice){const k=T.choice.k;A.push(['😖 참기',()=>{T.choice=null;note('hold');think('😖 …참자. 주인이 갈아줄 거야');T.holdT=1;}],['💦 그냥 싸기',()=>{k==='pee'?doPee('just'):doPoo('just');}],['🚶 다른 데 가기',()=>{T.choice=null;}]);return A;}
   const d2=(q)=>Math.hypot(q.x-p.x,q.z-p.z);
   if(home){
-    const SOFA=V(-1.5,0,-1.1);const hs=hideSpotNear();if(hs)A.push(['🙈 '+HIDES[hs].n+'에 숨기',()=>hide(hs)]);
+    const SOFA=V(-1.5,0,-1.1);const hs=hideSpotNear();if(hs)A.push(['🙈 '+HIDES[hs].n+'에 숨기',()=>hide(hs)]);if(Math.hypot(p.x+1.6,p.z-3.7)<.9)A.push(['🪞 거울 보기',()=>{D.pos.set(-1.3,0,3.7);D.yaw=-Math.PI/2;T.camYaw=Math.PI/2;busy('sit',2.6,{pose:'sit',anim:'Idle'});note('mirror');think(pick(['🪞 …저 강아지 누구지?','🪞 …귀엽네','🪞 (갸웃)']));if(Math.random()<.4)setTimeout(()=>bark(1),900);}]);
     if(N.pee>.15&&d2(HOME.foodBowl.position)<.6&&!T.bowl.peed)A.push(['😈 밥그릇에 쉬하기',()=>{D.yaw=Math.atan2(p.x-HOME.foodBowl.position.x,p.z-HOME.foodBowl.position.z);naughtyPee('bowl',HOME.foodBowl.position.clone(),.035);}]);
     if(N.pee>.15&&T.onBed)A.push(['😈 이불에 쉬하기',()=>naughtyPee('bed',D.butt(V()),HOME.bed.top+.01)]);
     if(N.pee>.15&&d2(SOFA)<1.3)A.push(['😈 소파에 쉬하기',()=>{const q=SOFA.clone().add(V(rnd(-.6,.6),0,0));naughtyPee('sofa',q.setX(-2.08),.006);}]);
@@ -980,7 +1032,7 @@ let last=performance.now();
 function loop(now){let dt=Math.min(.05,(now-last)/1000)*(window.__ts||1);last=now;if(FX.slowT>0){FX.slowT-=dt;dt*=.3;}
   if(READY&&!paused){if(mode==='world')worldUpdate(dt);else if(mode==='title'){const a=now/9000;dogUpdate(D,dt,now/1000);cam.position.set(-.55+Math.sin(a)*1.3,.75,.55+Math.cos(a)*1.3);cam.lookAt(-.55,.15,.55);ownerUpdate(dt);dayLight();}}
   if(window.__camOv){cam.position.copy(window.__camOv[0]);cam.lookAt(window.__camOv[1]);}
-  blobUpdate();ambUpdate(Math.min(.05,(now-(FX.lt||now))/1000));FX.update(Math.min(.05,(now-(FX.lt||now))/1000),now);FX.lt=now;FX.render();requestAnimationFrame(loop);}
+  FX.frame=(FX.frame||0)+1;blobUpdate();ambUpdate(Math.min(.05,(now-(FX.lt||now))/1000));FX.update(Math.min(.05,(now-(FX.lt||now))/1000),now);FX.lt=now;FX.render();requestAnimationFrame(loop);}
 /* ---------- boot ---------- */
 (async()=>{let done=0;const tot=6;const pr=()=>{done++;$('loadBar').style.width=Math.round(done/tot*100)+'%';$('loadTxt').textContent=`사료 봉지 뜯는 중… ${Math.round(done/tot*100)}%`;};
   try{buildHome();upgradeHome();buildStreet();S.add(BONE);ST.g.add(BONE);HOME.g.add(BIRD);CAT=buildCat();ST.g.add(CAT.g);pr();await loadClips();pr();
