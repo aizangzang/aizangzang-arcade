@@ -960,7 +960,7 @@ async function skinNewDog(D,url){const g=await new Promise((res,rej)=>GL.load(ur
   return sm;}
 async function makePlayerDog(br){if(D&&D.breed===br)return;if(D){S.remove(D.root);if(D.tag)D.tag.remove();}const m=await loadDogModel('shiba');D=makeDog(m,br);S.add(D.root);D.pos.copy(HOME.cush);D.yaw=-2.4;setPose(D,'sleep');D.pose.w=1;if(QS.get('newdog')&&br==='maltese'){try{await skinNewDog(D,'m/maltese_hf.glb');}catch(e){console.error('newdog',e);}}}
 async function start(){ac();T.breed=document.querySelector('#pickB button.on').dataset.b;$('startBtn').disabled=true;await makePlayerDog(T.breed);$('startBtn').disabled=false;try{localStorage.setItem('dog_breed',T.breed);}catch(e){}T.name=($('nameIn').value.trim()||'콩이').slice(0,6);T.g='f';try{localStorage.setItem('dog_name',T.name);}catch(e){}
-  T.day=1;T.pov=!!QS.get('pov');newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
+  T.day=1;T.pov=!!QS.get('pov');T.camMode=QS.get('cam3')?0:3;newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
 function pause(){if(mode!=='world'||paused)return;paused=true;$('pStat').innerHTML=diaryHTML();$('ovPause').hidden=false;if(AC)AC.suspend();}
 function resume(){if(!paused)return;paused=false;$('ovPause').hidden=true;if(AC)AC.resume();last=performance.now();}
 function toTitle(){paused=false;['ovPause','ovDiary','ovDay'].forEach(i=>$(i).hidden=true);$('ovTitle').hidden=false;setMode('title');}
