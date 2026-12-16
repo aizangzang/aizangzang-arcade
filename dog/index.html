@@ -803,7 +803,8 @@ function camUpdate(dt){const pz=WIN.pinch;if(pz&&WIN.look){T.zoom=clamp(pz.z0*pz
     const hd=Math.hypot(cp.x-tg.x,cp.z-tg.z);if(hd<.8)cp.y=Math.max(cp.y,tg.y+1.1-hd*.6);}
   // the owner standing between the camera and the dog: look down over her shoulder instead
   if((O.home&&!O.hidden&&!O.lying&&T.loc==='home')||O.walking){const o=O.P.pos;const ex=cp.x-tg.x,ez=cp.z-tg.z,L2=ex*ex+ez*ez||1;const t=clamp(((o.x-tg.x)*ex+(o.z-tg.z)*ez)/L2,0,1);const dx=o.x-(tg.x+ex*t),dz=o.z-(tg.z+ez*t);if(Math.hypot(dx,dz)<.45&&t>.15){T.occ=Math.min(1,(T.occ||0)+dt*3);}else T.occ=Math.max(0,(T.occ||0)-dt*2);
-    if(T.occ>0){cp.lerp(tg.clone().add(V(ex*.75,1.25,ez*.75)),T.occ*.85);}}cam.position.lerp(cp,Math.min(1,dt*8));cam.lookAt(tg);}
+    if(T.occ>0){cp.lerp(tg.clone().add(V(ex*.75,1.25,ez*.75)),T.occ*.85);}}cam.position.lerp(cp,Math.min(1,dt*8));cam.lookAt(tg);if(T.pov)povCam(dt);}
+function povCam(dt){if(window.__camOv||!D||!D.B.Head)return;const h=new THREE.Vector3();D.B.Head.getWorldPosition(h);const f=V(Math.sin(D.yaw),0,Math.cos(D.yaw));const eye=h.addScaledVector(f,.06*D.sc/.165).add(V(0,.02,0));eye.y+=Math.abs(Math.sin(performance.now()/95))*.012*Math.min(1,D.vel||0);const ly=T.camYaw+Math.PI,lp=-(T.camPitch-.32)*1.1+(O&&O.P&&D.pos.distanceTo(O.P.pos)<1.2?.35:0);const dir=V(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));cam.position.copy(eye);cam.lookAt(eye.add(dir));if(cam.fov!==84){cam.fov=84;cam.updateProjectionMatrix();}D.root.visible=false;}
 /* ================= context actions ================= */
 let actSig='';
 function wiggle(){whine(.1);D.yaw+=rnd(-.5,.5);note('wiggle');if(O.home&&!O.lineCd2){O.lineCd2=1;setTimeout(()=>O.lineCd2=0,2500);ownerSay(pick(['가만히 있어~','어허! 금방 끝나~','버둥거려도 소용없어~']),1600);}}
@@ -904,9 +905,50 @@ function newDay(first){Object.assign(T,{clock:414,loc:'home',ff:1,today:[],act:n
 function endDay(){note('day');let days=0;try{days=(+localStorage.getItem('dog_days')||0)+1;localStorage.setItem('dog_days',days);}catch(e){}
   const seen=new Set(),lines=[];for(const l of T.today){if(seen.has(l))continue;seen.add(l);lines.push(l);}
   $('dayH').textContent=`🌙 ${T.name}의 ${T.day}일차 끝`;$('dayBox').innerHTML=(lines.length?lines.slice(-18):['(조용한 하루였다)']).map(l=>`<div>${l}</div>`).join('');$('ovDay').hidden=false;paused=true;}
-async function makePlayerDog(br){if(D&&D.breed===br)return;if(D){S.remove(D.root);if(D.tag)D.tag.remove();}const m=await loadDogModel('shiba');D=makeDog(m,br);S.add(D.root);D.pos.copy(HOME.cush);D.yaw=-2.4;setPose(D,'sleep');D.pose.w=1;}
+/* ---------- test: the new Maltese mesh, skinned onto the existing dog skeleton by copying the nearest weights ---------- */
+const QS=new URLSearchParams(location.search);
+async function skinNewDog(D,url){const g=await new Promise((res,rej)=>GL.load(url,res,undefined,rej));let src=null;g.scene.updateMatrixWorld(true);g.scene.traverse(c=>{if(c.isMesh&&!src)src=c;});
+  const F=D.F,G0=F.geo,P0=G0.attributes.position,SI0=G0.attributes.skinIndex,SW0=G0.attributes.skinWeight,skel=F.skel,bindInv=new THREE.Matrix4().copy(F.bindM).invert();
+  const bpos=n=>{const i=skel.bones.findIndex(b=>b.name===n);const m=new THREE.Matrix4().copy(skel.boneInverses[i]).invert();return new THREE.Vector3().setFromMatrixPosition(m).applyMatrix4(bindInv);};
+  // the old dog's frame in its own mesh space: up from paws to back, forward from tail to head
+  const up=bpos('Back').sub(bpos('IKFrontLegL').add(bpos('IKBackLegL')).multiplyScalar(.5)).normalize();let fw=bpos('Head').sub(bpos('Tail1'));fw.addScaledVector(up,-fw.dot(up)).normalize();const sd=new THREE.Vector3().crossVectors(up,fw).normalize();
+  const ax=[sd,up,fw],mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],v=new THREE.Vector3();
+  for(let i=0;i<P0.count;i++){v.fromBufferAttribute(P0,i);ax.forEach((a,k)=>{const d=v.dot(a);mn[k]=Math.min(mn[k],d);mx[k]=Math.max(mx[k],d);});}
+  // the new mesh: x side, y up, +z forward
+  const geo=src.geometry.clone();geo.applyMatrix4(src.matrixWorld);const P=geo.attributes.position,N=geo.attributes.normal;const nmn=[1e9,1e9,1e9],nmx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<P.count;i++){const c=[P.getX(i),P.getY(i),P.getZ(i)];c.forEach((x,k)=>{nmn[k]=Math.min(nmn[k],x);nmx[k]=Math.max(nmx[k],x);});}
+  const sc=[0,1,2].map(k=>(mx[k]-mn[k])/(nmx[k]-nmn[k]));const out=new Float32Array(P.count*3),nout=new Float32Array(P.count*3);
+  for(let i=0;i<P.count;i++){const c=[P.getX(i),P.getY(i),P.getZ(i)].map((x,k)=>mn[k]+(x-nmn[k])*sc[k]);v.set(0,0,0);ax.forEach((a,k)=>v.addScaledVector(a,c[k]));out.set([v.x,v.y,v.z],i*3);
+    if(N){const n=[N.getX(i)/sc[0],N.getY(i)/sc[1],N.getZ(i)/sc[2]];v.set(0,0,0);ax.forEach((a,k)=>v.addScaledVector(a,n[k]));v.normalize();nout.set([v.x,v.y,v.z],i*3);}}
+  geo.setAttribute('position',new THREE.BufferAttribute(out,3));if(N)geo.setAttribute('normal',new THREE.BufferAttribute(nout,3));geo.deleteAttribute('tangent');
+  // nearest-vertex weight transfer, kept within the same part: each leg separately, everything else from the body
+  const HEADB=skel.bones.findIndex(b=>b.name==='Head');const EARB=new Set(skel.bones.map((b,i)=>/^Ear/.test(b.name)?i:-1).filter(i=>i>=0));
+  const LEG={FL:/^(FrontUpperLegL|FrontLowerLegL|IKFrontLegL|FrontShoulderL)$/,FR:/^(FrontUpperLegR|FrontLowerLegR|IKFrontLegR|FrontShoulderR)$/,BL:/^(BackUpperLegL|BackLowerLegL|IKBackLegL|BackLegL|BackShoulderL)$/,BR:/^(BackUpperLegR|BackLowerLegR|IKBackLegR|BackLegR|BackShoulderR)$/};
+  const boneCat=skel.bones.map(b=>{for(const k in LEG)if(LEG[k].test(b.name))return k;return 'B';});
+  const sL=Math.sign(bpos('FrontUpperLegL').dot(sd))||1,H=mx[1]-mn[1],midF=(bpos('FrontUpperLegL').dot(fw)+bpos('BackUpperLegL').dot(fw))/2;
+  const cell=Math.max(...[0,1,2].map(k=>mx[k]-mn[k]))/24,key=(x,y,z)=>Math.floor(x/cell)+','+Math.floor(y/cell)+','+Math.floor(z/cell),grids={};
+  for(let i=0;i<P0.count;i++){const lw={};let bw=0;for(let t=0;t<4;t++){const c=boneCat[SI0.getComponent(i,t)],w=SW0.getComponent(i,t);if(c==='B')bw+=w;else lw[c]=(lw[c]||0)+w;}
+    let cat='B';for(const k in lw)if(lw[k]>.5)cat=k;const G=grids[cat]||(grids[cat]=new Map());const k=key(P0.getX(i),P0.getY(i),P0.getZ(i));(G.get(k)||G.set(k,[]).get(k)).push(i);}
+  const SI=new Uint16Array(P.count*4),SW=new Float32Array(P.count*4),tmp=new THREE.Vector3();
+  for(let i=0;i<P.count;i++){const x=out[i*3],y=out[i*3+1],z=out[i*3+2];tmp.set(x,y,z);const u=tmp.dot(up)-mn[1],fv=tmp.dot(fw),sv=tmp.dot(sd);
+    let cat='B';if(u<H*.34){const fr=fv>midF?'F':'B',lr=(Math.sign(sv)===sL)?'L':'R';cat=fr+lr;if(!grids[cat])cat='B';}
+    const G=grids[cat],cx=Math.floor(x/cell),cy=Math.floor(y/cell),cz=Math.floor(z/cell);let best=[];
+    for(let r=1;r<=8&&best.length<4;r++){best=[];for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){const L=G.get((cx+a)+','+(cy+b)+','+(cz+c));if(L)for(const j of L){const d=(P0.getX(j)-x)**2+(P0.getY(j)-y)**2+(P0.getZ(j)-z)**2;best.push([d,j]);}}}
+    best.sort((p,q)=>p[0]-q[0]);best=best.slice(0,4);const acc=new Map();for(const [d,j] of best){const w=1/((d+1e-7)**2);for(let t=0;t<4;t++){let bi=SI0.getComponent(j,t);const bw=SW0.getComponent(j,t);if(EARB.has(bi))bi=HEADB;if(bw>0)acc.set(bi,(acc.get(bi)||0)+bw*w);}}
+    if(!acc.size)acc.set(skel.bones.findIndex(b=>b.name==='Body'),1);
+    const top=[...acc.entries()].sort((p,q)=>q[1]-p[1]).slice(0,4);const tot=top.reduce((s,e)=>s+e[1],0)||1;top.forEach((e,t)=>{SI[i*4+t]=e[0];SW[i*4+t]=e[1]/tot;});}
+  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4));
+  const mat=src.material;mat.roughness=Math.max(mat.roughness??1,.85);if(mat.normalScale)mat.normalScale.setScalar(.6);mat.envMapIntensity=.9;
+  const sm=new THREE.SkinnedMesh(geo,mat);sm.bind(skel,F.bindM);sm.castShadow=true;sm.frustumCulled=false;F.parent.add(sm);
+  F.body.visible=false;F.shells.forEach(m=>m.visible=false);D.o.traverse(c=>{if(c.isMesh&&c!==sm&&!c.isSkinnedMesh&&c.material&&c.material.color&&c.material.color.getHex()<0x101010)c.visible=false;if(c.isSkinnedMesh&&c!==sm&&!F.shells.includes(c)&&c!==F.body)c.visible=false;});
+  D.newMesh=sm;D.root.updateMatrixWorld(true);
+  // bow on the new head
+  if(D.bow){const hb=D.B.Head,hi=skel.bones.indexOf(hb);let top=null;const w=new THREE.Vector3();for(let i=0;i<P.count;i++){if(SI[i*4]!==hi||SW[i*4]<.6)continue;w.fromBufferAttribute(geo.attributes.position,i);sm.applyBoneTransform(i,w);w.applyMatrix4(sm.matrixWorld);if(!top||w.y>top.y)top=w.clone();}
+    if(top){S.attach(D.bow);D.bow.position.copy(top).add(new THREE.Vector3(0,-.004,0));D.root.updateMatrixWorld(true);hb.attach(D.bow);}}
+  return sm;}
+async function makePlayerDog(br){if(D&&D.breed===br)return;if(D){S.remove(D.root);if(D.tag)D.tag.remove();}const m=await loadDogModel('shiba');D=makeDog(m,br);S.add(D.root);D.pos.copy(HOME.cush);D.yaw=-2.4;setPose(D,'sleep');D.pose.w=1;if(QS.get('newdog')&&br==='maltese'){try{await skinNewDog(D,'m/maltese_hf.glb');}catch(e){console.error('newdog',e);}}}
 async function start(){ac();T.breed=document.querySelector('#pickB button.on').dataset.b;$('startBtn').disabled=true;await makePlayerDog(T.breed);$('startBtn').disabled=false;try{localStorage.setItem('dog_breed',T.breed);}catch(e){}T.name=($('nameIn').value.trim()||'콩이').slice(0,6);T.g='f';try{localStorage.setItem('dog_name',T.name);}catch(e){}
-  T.day=1;newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
+  T.day=1;T.pov=!!QS.get('pov');newDay(true);$('ovTitle').hidden=true;setMode('world');let seen=0;try{seen=localStorage.getItem('dog_help');}catch(e){}if(!seen)setTimeout(openHelp,600);setTimeout(()=>think('💤 …(쿨쿨)'),400);}
 function pause(){if(mode!=='world'||paused)return;paused=true;$('pStat').innerHTML=diaryHTML();$('ovPause').hidden=false;if(AC)AC.suspend();}
 function resume(){if(!paused)return;paused=false;$('ovPause').hidden=true;if(AC)AC.resume();last=performance.now();}
 function toTitle(){paused=false;['ovPause','ovDiary','ovDay'].forEach(i=>$(i).hidden=true);$('ovTitle').hidden=false;setMode('title');}
@@ -938,6 +980,6 @@ function loop(now){let dt=Math.min(.05,(now-last)/1000)*(window.__ts||1);last=no
     READY=true;$('loadBox').hidden=true;$('startBtn').disabled=false;window.__ok=1;}
   catch(e){$('loadTxt').textContent='불러오지 못했어요: '+e.message;console.error(e);}})();
 requestAnimationFrame(loop);
-window.__FX=FX;window.__R=R;window.__S=S;window.__g={hide,unhide,hop,stand2,ownerWhim,punish,naughtyPee,jailIn,dressDog,setWet,get T(){return T;},get D(){return D;},get O(){return O;},HOME,ST,V,THREE,cam,routine,startWalk,endWalk,endDay,doPee,doPoo,eat,acts,setPose,busy,endAct,note,get mode(){return mode;},WIN,KEY};
+window.__FX=FX;window.__R=R;window.__S=S;window.__g={dplay,hide,unhide,hop,stand2,ownerWhim,punish,naughtyPee,jailIn,dressDog,setWet,get T(){return T;},get D(){return D;},get O(){return O;},HOME,ST,V,THREE,cam,routine,startWalk,endWalk,endDay,doPee,doPoo,eat,acts,setPose,busy,endAct,note,get mode(){return mode;},WIN,KEY};
 </script>
 </body></html>
