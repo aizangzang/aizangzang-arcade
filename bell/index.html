@@ -208,7 +208,7 @@ const LANES=[[3.35,-1],[5.6,-1],[8.5,1],[10.7,1]];let carT=1;
 function carUpdate(dt,hour){carT-=dt;if(carT<=0){const rush=1+ss(17.8,18.3,hour)*(1-ss(19.6,20.4,hour))*.8;carT=rnd(1.2,4.2)/rush;const busy=Math.random()<.09;const C=CARS.find(c=>!c.on&&c.bus===busy)||CARS.find(c=>!c.on&&!c.bus);
     if(C){const [z,d]=pick(busy?LANES.slice(0,1).concat(LANES.slice(2,3)):LANES);if(!CARS.some(c=>c.on&&Math.abs(c.g.position.z-z)<.5&&Math.abs(c.g.position.x-(-d*XL))<16)){C.on=true;C.dir=d;C.v=C.bus?rnd(7,9):rnd(9,14);C.g.position.set(-d*XL,0,z);C.g.rotation.y=d>0?0:Math.PI;C.g.visible=true;C.snd=false;}}}
   CARS.forEach(C=>{if(!C.on)return;const ahead=CARS.find(o=>o!==C&&o.on&&Math.abs(o.g.position.z-C.g.position.z)<.5&&(o.g.position.x-C.g.position.x)*C.dir>0&&(o.g.position.x-C.g.position.x)*C.dir<(C.L+o.L)/2+3);
-    const v=ahead?Math.min(C.v,ahead.v*.95):C.v;C.g.position.x+=C.dir*v*dt;if(!C.snd&&C.dir*(C.g.position.x-camP.x)>-14){C.snd=true;playS(C.bus?'bus':'car',.35+(C.g.position.z<6?.25:0),clamp(-C.dir*.7,-1,1));}
+    const v=ahead?Math.min(C.v,ahead.v*.95):C.v;C.g.position.x+=C.dir*v*dt;if(!C.snd&&C.dir*(C.g.position.x-camP.x)>-14){C.snd=true;if(C.bus||C.g.position.z<6)playS(C.bus?'bus':'car',C.bus?.35:.18,clamp(-C.dir*.7,-1,1));}
     if(Math.abs(C.g.position.x)>XL+2){C.on=false;C.g.visible=false;}});}
 /* ================= audio ================= */
 let AC=null,MG=null,sndOn=true;const BUF={};
@@ -469,7 +469,7 @@ function worldUpdate(dt){if(G.ended)return;const h0=G.clock;G.clock+=dt*(END_H-S
   if(Math.abs(h-18.4)<.004&&!G.busN){G.busN=1;note('bus',null);}
   if(!CAR.on&&h>CAR.next&&AC)carolStart();carolUpdate();
   if(AC){const sp=60/BT.bpm;BT.beat=(AC.currentTime-BT.t0)/sp;const ph=BT.beat%1;const s=1+ (1-ph)*.75;$('beatRing').style.transform=`scale(${s})`;$('beatRing').style.opacity=.35+.65*ph;}
-  if(ambN)ambN.g.gain.value=lerp(ambN.g.gain.value,.25+.35*clamp(spawnRate(h),0,1),dt);
+  if(ambN)ambN.g.gain.value=lerp(ambN.g.gain.value,.12+.14*clamp(spawnRate(h),0,1),dt);
   if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
   if(G.act<.05&&h-G.lastRing>.4&&!G.nudge){G.nudge=1;think(pick(['(…종 쳐야지)','(사람들이 그냥 지나간다)']),2.5);}if(G.act>.3)G.nudge=0;
   if(h>=END_H)endDay();}
@@ -503,7 +503,7 @@ function toTitle(){mode='title';document.body.dataset.mode='title';$('ovTitle').
 function showBest(){const d=REC.days?Object.keys(REC.days).length:0;$('best').textContent=d?`근무 ${d}일째 · 지금까지 종 ${(REC.rings||0).toLocaleString()}번`:'';$('startBtn').textContent=d?`🔔 ${dayName(nextDay())} 근무 시작`:'🔔 근무 시작';}
 function makeMe(){if(ME){S.remove(ME.root);if(ME.tag)ME.tag.remove();}ME=mkP(CHAR==='m'?'Male_Adult_05':'Female_Adult_01');vestify(ME);ME.pos.set(PLAYER_X,0,PLAYER_Z);ME.yaw=Math.PI;play(ME,'breathe',{fade:0});pose(ME,0);}
 function go(d){mode='play';document.body.dataset.mode='play';$('ovTitle').hidden=true;paused=false;ac();if(AC){BT.t0=AC.currentTime+.05;}startAmb();startDay(d);
-  if(ambN)ambN.g.gain.value=.3;camP.copy(CAMS[G.camMode].p);camL.copy(CAMS[G.camMode].l);$('beatHint').style.opacity=.9;}
+  if(ambN)ambN.g.gain.value=.15;camP.copy(CAMS[G.camMode].p);camL.copy(CAMS[G.camMode].l);$('beatHint').style.opacity=.9;}
 $('startBtn').onclick=async()=>{ac();await enableMotion();if(!Object.keys(BUF).length)loadSounds();go(QS.get('day')?+QS.get('day'):nextDay());};
 /* ================= boot ================= */
 (async()=>{try{await loadAll();makeMe();$('startBtn').disabled=false;$('loadTxt').textContent='준비 완료. 종은 오른손에.';showBest();}catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
