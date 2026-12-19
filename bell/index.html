@@ -149,13 +149,16 @@ box(XL*2,40,1,std({color:0x0c0f18}),0,20,SW_Z0-.9);box(XL*2,40,1,std({color:0x0c
 /* lights */
 const hemi=new THREE.HemisphereLight(0x5a6a9a,0x2a2018,.55);S.add(hemi);
 const moon=new THREE.DirectionalLight(0x8aa0d8,.25);moon.position.set(-10,20,12);S.add(moon);
-const shopL=SHOPLITES.filter(p=>Math.abs(p.x)<14).map(p=>{const l=new THREE.PointLight(0xffd29a,0,9,1.6);l.position.copy(p);S.add(l);return l;});
+const shopL=[];/* fake warm light spilling from shop windows onto the pavement (no real lights = cheap) */
+const poolTex=ctex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});
+function pool(x,z,sx,sz,col,op){const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sz),new THREE.MeshBasicMaterial({map:poolTex,color:col,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.set(x,.012,z);S.add(m);return m;}
+SHOPLITES.forEach(p=>pool(p.x,SW_Z0+1.1,5.5,3.2,0xffc890,.55));for(let x=-XL+2.5;x<XL;x+=5)pool(x,SW_Z0+1.1,5.5,3.2,0xffc890,.35);
+const LPOOLS=[-12,14,-26,28].map(x=>pool(x,1.2,6,6,0xffd8a0,0));
 /* street lamps (Poly Haven) + spot pools */
 const GL=new GLTFLoader();const LAMPS=[];
 async function glb(n){const g=await GL.loadAsync('m/'+n+'.glb');g.scene.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});return g.scene;}
 const spot=new THREE.SpotLight(0xffe0b0,0,22,.75,.6,1.3);spot.position.set(1.8,6.2,1.7);spot.target.position.set(-.3,0,.6);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.autoUpdate=true;spot.shadow.bias=-.0004;spot.shadow.normalBias=.02;S.add(spot,spot.target);
-const spot2=new THREE.SpotLight(0xffe0b0,0,22,.8,.7,1.3);spot2.position.set(-12,6.2,1.7);spot2.target.position.set(-12,0,0);S.add(spot2,spot2.target);
-const spot3=new THREE.SpotLight(0xffe0b0,0,22,.8,.7,1.3);spot3.position.set(14,6.2,1.7);spot3.target.position.set(14,0,0);S.add(spot3,spot3.target);
+
 let lampGlow=null;
 async function props(){
   try{const L=await glb('street_lamp_01');const bb=new THREE.Box3().setFromObject(L);const s=6.4/(bb.max.y-bb.min.y);L.scale.setScalar(s);
@@ -272,7 +275,7 @@ function ik2(a,b,c,Tg,pole,w=1){const A=wp(a),B=wp(b),C=wp(c);const la=A.distanc
   const n=V().crossVectors(dir,pole.clone().sub(A)).normalize();const ang=Math.acos(clamp((la*la+d*d-lb*lb)/(2*la*d),-1,1));aim(a,b,dir.clone().applyAxisAngle(n,ang));aim(b,c,tg.clone().sub(wp(b)));}
 const qAxis=(ax,a)=>new THREE.Quaternion().setFromAxisAngle(ax,a);
 const fwdOf=y=>V(Math.sin(y),0,Math.cos(y)),rightOf=y=>V(-Math.cos(y),0,Math.sin(y));
-function pose(P,dt){P.mixer.update(dt);P.root.position.copy(P.pos);P.root.rotation.set(0,P.yaw,0);P.root.updateMatrixWorld(true);}
+function pose(P,dt){const far=Math.abs(P.pos.x-PLAYER_X)>9;if(P._far!==far){P._far=far;P.o.traverse(c=>{if(c.isMesh)c.castShadow=!far;});}P.mixer.update(dt);P.root.position.copy(P.pos);P.root.rotation.set(0,P.yaw,0);P.root.updateMatrixWorld(true);}
 function headLook(P,target,w){if(!P.B.Head||w<.01)return;const h=wp(P.B.Head);const d=target.clone().sub(h);let a=Math.atan2(d.x,d.z)-P.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));a=clamp(a,-1.1,1.1)*w;const half=qAxis(V(0,1,0),a*.45);if(P.B.Neck)rotWorld(P.B.Neck,half);rotWorld(P.B.Head,qAxis(V(0,1,0),a*.55));
   const pitch=clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)),-.5,.4)*w;rotWorld(P.B.Head,qAxis(rightOf(P.yaw).negate(),-pitch*.8));}
 function bow(P,a){if(!a||!P.B.Spine1)return;const ax=V(0,1,0).cross(fwdOf(P.yaw)).normalize();rotWorld(P.B.Spine1,qAxis(ax,a*.6));rotWorld(P.B.Spine2,qAxis(ax,a*.3));if(P.B.Head)rotWorld(P.B.Head,qAxis(ax,a*.2));}
@@ -435,7 +438,7 @@ function camUpdate(dt){const C=CAMS[G.camMode];const port=innerWidth<innerHeight
 /* ================= time of day / weather ================= */
 const skyA=new THREE.Color(0x3d5482),skyB=new THREE.Color(0x0b1020),_c=new THREE.Color();
 function envUpdate(h,dt){const dusk=1-ss(17.05,17.9,h);_c.copy(skyB).lerp(skyA,dusk);S.background.copy(_c);S.fog.color.copy(_c);hemi.intensity=.13+dusk*.55;moon.intensity=.08+dusk*.4;
-  const lampOn=ss(17.15,17.35,h);[spot,spot2,spot3].forEach(s=>s.intensity=lampOn*70);shopL.forEach(l=>l.intensity=7);if(lampGlow)lampGlow.material.opacity=lampOn;R.toneMappingExposure=.98-dusk*.08;
+  const lampOn=ss(17.15,17.35,h);spot.intensity=lampOn*70;LPOOLS.forEach(m=>m.material.opacity=lampOn*.7);if(lampGlow)lampGlow.material.opacity=lampOn;R.toneMappingExposure=.98-dusk*.08;
   snow.visible=G.weather==='snow';if(snow.visible){const a=snowG.attributes.position.array;const w=Math.sin(G.clock*20)*.25;for(let i=0;i<SNOWN;i++){a[i*3+1]-=dt*(.55+((i*7)%10)*.04);a[i*3]+=dt*(w+Math.sin(i+G.clock*30)*.12);if(a[i*3+1]<0){a[i*3+1]=9;a[i*3]=camP.x+rnd(-13,13);a[i*3+2]=rnd(-3,11);}}snowG.attributes.position.needsUpdate=true;}
   if(G.frame%3===0)GLOWS.forEach(Gw=>{const c=Gw.p.geometry.attributes.color.array;const t=performance.now()/1000;for(let i=0;i<c.length;i+=3){const k=.7+.3*Math.sin(t*Gw.tw*1.7+Gw.ph[i]);c[i]=Gw.base[i]*k;c[i+1]=Gw.base[i+1]*k;c[i+2]=Gw.base[i+2]*k;}Gw.p.geometry.attributes.color.needsUpdate=true;});
   PUFFS.forEach(P=>{if(P.t>1.4){P.s.visible=false;return;}P.t+=dt;P.s.position.addScaledVector(P.v,dt);const k=P.t/1.4;P.s.material.opacity=(G.temp<0?.28:.15)*Math.sin(k*Math.PI);P.s.scale.setScalar(.08+k*.35);});}
@@ -471,7 +474,7 @@ function worldUpdate(dt){if(G.ended)return;const h0=G.clock;G.clock+=dt*(END_H-S
   if(h>=END_H)endDay();}
 /* ================= main loop ================= */
 let last=performance.now();
-let acc=0;function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}const cap=mode==='play'?1/(LOW?30:40):1/20;acc+=(now-last)/1000;if(acc<cap*.95&&window.__step===undefined){last=now;return;}let dt=Math.min(.05,acc);acc=0;last=now;if(window.__step!==undefined)dt=window.__stepDt||dt;
+let acc=0;function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}const cap=mode==='play'?1/30:1/15;acc+=(now-last)/1000;if(acc<cap*.95&&window.__step===undefined){last=now;return;}let dt=Math.min(.05,acc);acc=0;last=now;if(window.__step!==undefined)dt=window.__stepDt||dt;
   if(mode==='play'&&!paused)simStep(dt);
   else if(mode==='title'){G.clock=18.6;envUpdate(18.6,dt);if(ME){pose(ME,dt);}camTitle(now);}
   if(mode!=='title')camUpdate(dt);R.shadowMap.needsUpdate=(G.frame&1)===0||mode!=='play';comp.render();}
@@ -504,5 +507,5 @@ $('startBtn').onclick=()=>{unlockAudio();if(!Object.keys(BUF).length)loadSounds(
 /* ================= boot ================= */
 (async()=>{try{await loadAll();makeMe();$('startBtn').disabled=false;$('loadTxt').textContent='준비 완료. 종은 오른손에.';showBest();}catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
   requestAnimationFrame(loop);
-  window.__g={BUF,AC:()=>AC,sim:(sec)=>{for(let i=0;i<sec*30;i++){simStep(1/30);camUpdate(1/30);}},G,ME:()=>ME,PEDS,spawn,spawnSpecial,planFor,ring,doBow,go,CAMS,cycleCam,endDay,BT,CAR,carolStart,S,cam,THREE,KET,startDay};})();
+  window.__g={sim:(sec)=>{for(let i=0;i<sec*30;i++){simStep(1/30);camUpdate(1/30);}},G,ME:()=>ME,PEDS,spawn,spawnSpecial,planFor,ring,doBow,go,CAMS,cycleCam,endDay,BT,CAR,carolStart,S,cam,THREE,KET,startDay};})();
 </script></body></html>
