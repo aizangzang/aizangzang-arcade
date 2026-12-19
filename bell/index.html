@@ -63,10 +63,10 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
   <p>해 질 녘부터 밤까지, 길모퉁이에 서서 종을 친다.<br>사람들은 대부분 그냥 지나간다. 가끔, 누군가 멈춘다.<br>점수는 없다. 박자만 있다.</p>
   <div class="pick" id="pickC"><button type="button" data-c="m" class="on">🧔 봉사자 아저씨<small>20년째 이 자리</small></button><button type="button" data-c="f">🧣 대학생 봉사자<small>올해가 처음</small></button></div>
   <div id="loadBox"><div id="loadBarW"><div id="loadBar"></div></div><p id="loadTxt">냄비 닦는 중…</p></div>
-  <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🔔 근무 시작</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 근무 일지</button></div>
+  <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🔔 근무 시작</button><button id="qBtn" type="button">🖥️ 화질: 가볍게</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 근무 일지</button></div>
   <p id="best" style="font-weight:800"></p>
   <div class="cred">Instagram @aizangzang · hsjong20@naver.com<br>사람: Microsoft Rocketbox (MIT) · 거리 소품·질감: Poly Haven (CC0) · 종소리: Joseph SARDIN - BigSoundBank.com (CC0) · 캐럴: 퍼블릭 도메인 · three.js</div></div></div>
-<div id="ovPause" class="ov" hidden><div class="pnl"><h2>잠깐 쉬는 중</h2><div id="pStat" class="stats"></div><div class="menu"><button class="pri" id="pRes" type="button">계속 종 치기</button><button id="pEnd" type="button">오늘은 여기까지</button><button id="pTi" type="button">타이틀로</button></div></div></div>
+<div id="ovPause" class="ov" hidden><div class="pnl"><h2>잠깐 쉬는 중</h2><div id="pStat" class="stats"></div><div class="menu"><button class="pri" id="pRes" type="button">계속 종 치기</button><button id="qBtn2" type="button">🖥️ 화질: 가볍게</button><button id="pEnd" type="button">오늘은 여기까지</button><button id="pTi" type="button">타이틀로</button></div></div></div>
 <div id="ovDiary" class="ov" hidden><div class="pnl"><div id="diaryBox"></div><div class="menu"><button id="dClose" type="button">닫기</button></div></div></div>
 <div id="ovDay" class="ov" hidden><div class="pnl"><h2 id="dayH">근무 끝</h2><div id="dayStats" class="stats"></div><div id="dayBox" class="today"></div><div class="menu"><button class="pri" id="dNext" type="button">🔔 다음 날 근무</button><button id="dTi" type="button">타이틀로</button></div></div></div>
 <div id="ovHelp" class="ov" hidden><div class="pnl"><h2>🎮 조작법</h2><div class="hl">
@@ -261,7 +261,7 @@ function clipFor(P,key){const g=P.g;let n=(g==='f'&&ANIM.f[key])?ANIM.f[key]:ANI
 const BN=['Bip01','Bip01_Pelvis','Bip01_Spine','Bip01_Spine1','Bip01_Spine2','Bip01_Neck','Bip01_Head','Bip01_R_Clavicle','Bip01_R_UpperArm','Bip01_R_Forearm','Bip01_R_Hand','Bip01_L_UpperArm','Bip01_L_Forearm','Bip01_L_Hand'];
 function mkP(name){const o=SkeletonUtils.clone(MODELS[name]);const root=new THREE.Group();root.add(o);S.add(root);const g=/Female/.test(name)?'f':'m';
   const P={name,g,child:/Child/.test(name),old:OLD.includes(name),root,o,mixer:new THREE.AnimationMixer(o),acts:{},cur:null,key:'',pos:V(),yaw:0,B:{},lineT:0,tag:null,look:0,lookW:0};
-  P.pre=o.getObjectByName('Bip02')?'Bip02':'Bip01';BN.forEach(k=>P.B[k.replace('Bip01_','').replace('Bip01','Root')]=o.getObjectByName(k.replace('Bip01',P.pre)));
+  P.pre=o.getObjectByName('Bip02')?'Bip02':'Bip01';BN.forEach(k=>P.B[k.replace('Bip01_','').replace('Bip01','Root')]=o.getObjectByName(k.replace('Bip01',P.pre)));addBlob(root,P.child?.55:.75);
   const bl=Object.values(P.B).filter(Boolean),snap=bl.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));const mu=P.mixer.update.bind(P.mixer);
   P.mixer.update=dt=>{for(let i=0;i<bl.length;i++){bl[i].position.copy(snap[i].p);bl[i].quaternion.copy(snap[i].q);}mu(dt);for(let i=0;i<bl.length;i++){snap[i].p.copy(bl[i].position);snap[i].q.copy(bl[i].quaternion);}return P.mixer;};return P;}
 function play(P,key,{fade=.3,ts=1,once=false,rand=false}={}){const clip=clipFor(P,key);if(!clip)return;let a=P.acts[clip.uuid];if(!a){a=P.mixer.clipAction(clip);P.acts[clip.uuid]=a;}if(P.cur===a&&!once){a.timeScale=ts;return;}
@@ -275,7 +275,7 @@ function ik2(a,b,c,Tg,pole,w=1){const A=wp(a),B=wp(b),C=wp(c);const la=A.distanc
   const n=V().crossVectors(dir,pole.clone().sub(A)).normalize();const ang=Math.acos(clamp((la*la+d*d-lb*lb)/(2*la*d),-1,1));aim(a,b,dir.clone().applyAxisAngle(n,ang));aim(b,c,tg.clone().sub(wp(b)));}
 const qAxis=(ax,a)=>new THREE.Quaternion().setFromAxisAngle(ax,a);
 const fwdOf=y=>V(Math.sin(y),0,Math.cos(y)),rightOf=y=>V(-Math.cos(y),0,Math.sin(y));
-function pose(P,dt){const far=Math.abs(P.pos.x-PLAYER_X)>9;if(P._far!==far){P._far=far;P.o.traverse(c=>{if(c.isMesh)c.castShadow=!far;});}P.mixer.update(dt);P.root.position.copy(P.pos);P.root.rotation.set(0,P.yaw,0);P.root.updateMatrixWorld(true);}
+function pose(P,dt){const far=Math.abs(P.pos.x-PLAYER_X)>9;if(QHI&&P._far!==far){P._far=far;P.o.traverse(c=>{if(c.isMesh)c.castShadow=!far;});}P.mixer.update(dt);P.root.position.copy(P.pos);P.root.rotation.set(0,P.yaw,0);P.root.updateMatrixWorld(true);}
 function headLook(P,target,w){if(!P.B.Head||w<.01)return;const h=wp(P.B.Head);const d=target.clone().sub(h);let a=Math.atan2(d.x,d.z)-P.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));a=clamp(a,-1.1,1.1)*w;const half=qAxis(V(0,1,0),a*.45);if(P.B.Neck)rotWorld(P.B.Neck,half);rotWorld(P.B.Head,qAxis(V(0,1,0),a*.55));
   const pitch=clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)),-.5,.4)*w;rotWorld(P.B.Head,qAxis(rightOf(P.yaw).negate(),-pitch*.8));}
 function bow(P,a){if(!a||!P.B.Spine1)return;const ax=V(0,1,0).cross(fwdOf(P.yaw)).normalize();rotWorld(P.B.Spine1,qAxis(ax,a*.6));rotWorld(P.B.Spine2,qAxis(ax,a*.3));if(P.B.Head)rotWorld(P.B.Head,qAxis(ax,a*.2));}
@@ -477,8 +477,13 @@ let last=performance.now();
 let acc=0;function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}const cap=mode==='play'?1/30:1/15;acc+=(now-last)/1000;if(acc<cap*.95&&window.__step===undefined){last=now;return;}let dt=Math.min(.05,acc);acc=0;last=now;if(window.__step!==undefined)dt=window.__stepDt||dt;
   if(mode==='play'&&!paused)simStep(dt);
   else if(mode==='title'){G.clock=18.6;envUpdate(18.6,dt);if(ME){pose(ME,dt);}camTitle(now);}
-  if(mode!=='title')camUpdate(dt);R.shadowMap.needsUpdate=(G.frame&1)===0||mode!=='play';comp.render();}
+  if(mode!=='title')camUpdate(dt);if(QHI){R.shadowMap.needsUpdate=(G.frame&1)===0||mode!=='play';comp.render();}else R.render(S,cam);}
 function simStep(dt){G.frame++;worldUpdate(dt);meUpdate(dt);[...PEDS].forEach(P=>pedUpdate(P,dt));coffeeUpdate();itemsUpdate(dt);carUpdate(dt,G.clock);envUpdate(G.clock,dt);}
+let QHI=false;try{QHI=localStorage.getItem('bell_q')==='hi';}catch(e){}
+const blobTex=ctex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(0,0,0,.55)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});const blobM=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
+function applyQ(){R.shadowMap.enabled=QHI;spot.castShadow=QHI;R.setPixelRatio(Math.min(QHI?(LOW?1:1.25):(LOW?.9:1),devicePixelRatio||1));resize();S.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}if(o.userData.blob)o.visible=!QHI;});
+  ['qBtn','qBtn2'].forEach(id=>{const b=$(id);if(b)b.textContent=QHI?'🖥️ 화질: 예쁘게 (빛 번짐·그림자)':'🖥️ 화질: 가볍게 (컴퓨터 조용)';});try{localStorage.setItem('bell_q',QHI?'hi':'lo');}catch(e){}}
+function addBlob(root,s=.75){const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),blobM);m.rotation.x=-Math.PI/2;m.position.y=.015;m.userData.blob=true;m.visible=!QHI;root.add(m);return m;}
 function camTitle(now){const t=now/1000;cam.position.set(-1.4+Math.sin(t*.07)*1.2,1.6,4.6);cam.lookAt(-.6,1.6,-1.5);if(cam.fov!==50){cam.fov=50;cam.updateProjectionMatrix();}}
 /* ================= input ================= */
 const keys=new Set();addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space'||e.code==='Enter'||e.code==='KeyJ'||e.code==='KeyF'){if(mode==='play'){e.preventDefault();ring('key');}}if(e.code==='KeyB')doBow();if(e.code==='KeyC')cycleCam();if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play')setPause(!paused);}});
@@ -489,7 +494,7 @@ addEventListener('wheel',e=>{G.camZoom=clamp(G.camZoom*(1+e.deltaY*.001),.6,1.8)
 $('beat').addEventListener('pointerdown',e=>{e.stopPropagation();ring('btn');});
 $('bowBtn').addEventListener('click',doBow);
 function cycleCam(){G.camMode=(G.camMode+1)%CAMS.length;G.camYaw=0;G.camPitch=0;G.camZoom=1;toast('🎥 '+CAMS[G.camMode].n);}
-$('camBtn').onclick=cycleCam;
+$('camBtn').onclick=cycleCam;['qBtn','qBtn2'].forEach(id=>$(id).onclick=()=>{QHI=!QHI;applyQ();});
 $('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').textContent=sndOn?'🔊':'🔇';if(MG)MG.gain.value=sndOn?.9:0;};
 function setPause(p){paused=p;$('ovPause').hidden=!p;if(p){$('pStat').innerHTML=[['🔔 종',G.rings],['✋ 멈춘 사람',G.stopped],['🕰️ 지금',hhmm(G.clock)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');if(AC)AC.suspend();}else if(AC)AC.resume();}
 $('pauseBtn').onclick=()=>setPause(true);$('pRes').onclick=()=>setPause(false);$('pEnd').onclick=()=>{setPause(false);endDay();};$('pTi').onclick=()=>{setPause(false);toTitle();};
@@ -505,7 +510,7 @@ function go(d){mode='play';document.body.dataset.mode='play';$('ovTitle').hidden
   if(ambN)ambN.g.gain.value=.15;camP.copy(CAMS[G.camMode].p);camL.copy(CAMS[G.camMode].l);$('beatHint').style.opacity=.9;}
 $('startBtn').onclick=()=>{unlockAudio();if(!Object.keys(BUF).length)loadSounds();go(QS.get('day')?+QS.get('day'):nextDay());};
 /* ================= boot ================= */
-(async()=>{try{await loadAll();makeMe();$('startBtn').disabled=false;$('loadTxt').textContent='준비 완료. 종은 오른손에.';showBest();}catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
+(async()=>{applyQ();try{await loadAll();makeMe();$('startBtn').disabled=false;$('loadTxt').textContent='준비 완료. 종은 오른손에.';showBest();}catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
   requestAnimationFrame(loop);
   window.__g={sim:(sec)=>{for(let i=0;i<sec*30;i++){simStep(1/30);camUpdate(1/30);}},G,ME:()=>ME,PEDS,spawn,spawnSpecial,planFor,ring,doBow,go,CAMS,cycleCam,endDay,BT,CAR,carolStart,S,cam,THREE,KET,startDay};})();
 </script></body></html>
