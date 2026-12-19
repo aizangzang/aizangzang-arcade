@@ -118,7 +118,7 @@ const curbM=pmat('concrete_floor_02',[40,1],{roughness:.7});box(XL*2,.22,.22,cur
   const y=new THREE.Mesh(new THREE.PlaneGeometry(XL*2,.12),new THREE.MeshBasicMaterial({color:0xb89a2a}));y.rotation.x=-Math.PI/2;y.position.set(0,-.09,7.05);S.add(y);const y2=y.clone();y2.position.z=7.25;S.add(y2);
   for(let i=0;i<9;i++){const c=new THREE.Mesh(new THREE.PlaneGeometry(.5,9.6),lm);c.rotation.x=-Math.PI/2;c.position.set(16+i*1,-.088,7);S.add(c);}}
 /* shop & building textures */
-const SHOPS=[['카페 온기','#c8874a','cafe'],['편의점 24','#2a9a6a','store'],['붕어빵','#e8a33a','food'],['꽃집 봄날','#e86a8a','flower'],['안경원','#4a7ad8','glass'],['빵굽는집','#d8a85a','bakery'],['올리브약국','#3aa05a','pharm'],['치킨 한마리','#e85a2a','food'],['책방 오후','#8a6ad8','book'],['분식 떡볶이','#e83a4a','food'],['화장품 랩','#d85aa8','store'],['문구 팬시','#4ab8c8','store'],['국밥 한그릇','#b86a3a','food'],['휴대폰 할인','#3a5ae8','store']];
+const SHOPS=[['올리브영','#7ac8a0','pharm'],['공차','#e0a080','cafe'],['다이소','#e07070','store'],['파리바게뜨','#7aa0e0','bakery'],['CU','#a080e0','store'],['스타벅스','#80c0a0','cafe'],['맘스터치','#e0b060','food'],['GS25','#60b0e0','store'],['메가커피','#e0c060','cafe'],['교촌치킨','#d09060','food'],['배스킨라빈스','#e080b0','food'],['투썸플레이스','#c08080','cafe'],['아트박스','#90c0e0','store'],['이디야','#8090d0','cafe']];
 const UPPER=['노래연습장','PC방','치과','영어학원','필라테스','호프','네일','한의원','수학학원','당구장','스터디카페','피부과'];
 function interiorTex(name,col,kind){return ctex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff3d8');gr.addColorStop(1,kind==='store'||kind==='pharm'?'#e8f4ff':'#ffd9a0');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.fillStyle='rgba(255,255,255,.9)';for(let x=30;x<w;x+=90)g.fillRect(x,8,50,8);
