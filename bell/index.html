@@ -71,7 +71,6 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <div id="ovDay" class="ov" hidden><div class="pnl"><h2 id="dayH">근무 끝</h2><div id="dayStats" class="stats"></div><div id="dayBox" class="today"></div><div class="menu"><button class="pri" id="dNext" type="button">🔔 다음 날 근무</button><button id="dTi" type="button">타이틀로</button></div></div></div>
 <div id="ovHelp" class="ov" hidden><div class="pnl"><h2>🎮 조작법</h2><div class="hl">
 <div><i>🔔</i><span><b>종 치기</b><br>화면 아무 데나 탭, 가운데 종 버튼, 또는 스페이스. 바깥 고리가 종에 닿을 때 치면 맑게 울려요</span></div>
-<div><i>📱</i><span><b>폰 흔들기</b><br>폰을 종처럼 흔들어도 울려요 (시작할 때 동작 권한 허용)</span></div>
 <div><i>🙇</i><span><b>인사</b><br>누가 냄비에 넣고 가면 🙇 버튼 (또는 B)으로 고개 숙여 인사</span></div>
 <div><i>🎶</i><span><b>캐럴</b><br>가게 스피커에서 캐럴이 나오면 그 박자에 맞춰보세요</span></div>
 <div><i>🕰️</i><span><b>시간</b><br>오후 5시부터 밤 9시 반까지. 사람들은 대부분 지나가요. 그래도 종은 계속</span></div>
@@ -212,11 +211,13 @@ function carUpdate(dt,hour){carT-=dt;if(carT<=0){const rush=1+ss(17.8,18.3,hour)
     if(Math.abs(C.g.position.x)>XL+2){C.on=false;C.g.visible=false;}});}
 /* ================= audio ================= */
 let AC=null,MG=null,sndOn=true;const BUF={};
+let SIL=null;function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}if(!SIL){SIL=new Audio('s/silence.mp3');SIL.loop=true;SIL.setAttribute('playsinline','');}SIL.play().catch(()=>{});ac();if(AC){try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}catch(e){}AC.resume&&AC.resume();}}
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!AC||AC.state!=='running'||!SIL||SIL.paused)unlockAudio();if(AC&&!Object.keys(BUF).length&&!loadSounds.busy)loadSounds();},{passive:true}));
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.9;MG.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 const SNDS={bell1:'s/bell1.mp3',bell2:'s/bell2.mp3',bell3:'s/bell3.mp3',coin:'s/coin.mp3',bill:'s/bill.mp3',env:'s/envelope.mp3',amb:'s/amb.mp3',car:'s/car.mp3',bus:'s/bus.mp3',wind:'s/wind.mp3',
   mThanks:'s/m_thanks.mp3',mWarm:'s/m_warm.mp3',mCall:'s/m_call.mp3',mKid:'s/m_kid.mp3',fThanks:'s/f_thanks.mp3',fWarm:'s/f_warm.mp3',fCall:'s/f_call.mp3',fKid:'s/f_kid.mp3',
   kid:'s/d_kid.mp3',old:'s/d_old.mp3',bye:'s/d_bye.mp3',bye2:'s/d_bye2.mp3',coffee:'s/d_coffee.mp3'};
-async function loadSounds(){if(!ac())return;await Promise.all(Object.entries(SNDS).map(async([k,u])=>{try{const b=await (await fetch(u)).arrayBuffer();BUF[k]=await AC.decodeAudioData(b);}catch(e){}}));}
+async function loadSounds(){if(!ac()||loadSounds.busy)return;loadSounds.busy=true;await Promise.all(Object.entries(SNDS).map(async([k,u])=>{try{const b=await (await fetch(u)).arrayBuffer();BUF[k]=await new Promise((ok,no)=>{const r=AC.decodeAudioData(b,ok,no);if(r&&r.then)r.then(ok,no);});}catch(e){}}));loadSounds.busy=false;}
 function playS(k,v=1,pan=0,rate=1){if(!sndOn||!ac()||!BUF[k])return null;const s=AC.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=v;let n=g;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);n=p;}s.connect(g);n.connect(MG);s.start();return {s,g};}
 function tone(f0,f1,d,v=.2,type='sine',delay=0,dest){if(!sndOn||!ac())return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||MG);o.start(t);o.stop(t+d+.02);}
 function synthBell(good){const f=good?1318:1240;[[1,.16,1.4],[2.32,.07,.9],[3.9,.05,.6],[5.4,.03,.4],[.5,.05,1.2]].forEach(([m,v,d])=>tone(f*m*rnd(.995,1.005),f*m,d*(good?1.2:.8),v*(good?1:.8),'sine'));}
@@ -327,11 +328,6 @@ function ring(src){if(mode!=='play'||paused)return;ac();const now=AC?AC.currentT
   const el=$('beat');el.classList.remove('hit','good');void el.offsetWidth;el.classList.add('hit');if(good)el.classList.add('good');setTimeout(()=>el.classList.remove('hit'),90);
   if(G.rings===1)note('ring1',null);if(G.rings===500)note('ring500');if(G.rings===1500)note('ring1500');if(G.streak===16){note('groove');popAt(BELL.position.clone().add(V(0,.3,0)),'🎵');}
   if(CAR.on&&good&&G.streak===8)note('carol');if(G.rings===12)$('beatHint').style.opacity=0;}
-/* motion: shake the phone like a bell */
-const MOT={on:false,last:0,v:0,g:V()};
-function onMotion(e){const a=e.accelerationIncludingGravity||e.acceleration;if(!a)return;const x=a.x||0,y=a.y||0,z=a.z||0;MOT.g.multiplyScalar(.9).add(V(x,y,z).multiplyScalar(.1));const d=Math.hypot(x-MOT.g.x,y-MOT.g.y,z-MOT.g.z);const t=performance.now();
-  if(d>11&&MOT.v<=11&&t-MOT.last>170){MOT.last=t;ring('shake');}MOT.v=d;}
-async function enableMotion(){try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return;}if('ondevicemotion' in window&&matchMedia('(pointer:coarse)').matches){addEventListener('devicemotion',onMotion);MOT.on=true;$('beatHint').textContent='박자에 맞춰 탭 · 📱 폰을 종처럼 흔들기';}}catch(e){}}
 /* ================= pedestrians ================= */
 const POOL=[];const PEDS=[];const MAXP=LOW?16:22;
 function getP(name){const kid=/Child/.test(name);let P=POOL.find(p=>!p.on&&p.name===name);if(!P){if(POOL.length>=MAXP+8){P=POOL.find(p=>!p.on&&p.child===kid&&p.name!==ME.name);if(!P)return null;}else{P=mkP(name);POOL.push(P);}}
@@ -504,10 +500,9 @@ function showBest(){const d=REC.days?Object.keys(REC.days).length:0;$('best').te
 function makeMe(){if(ME){S.remove(ME.root);if(ME.tag)ME.tag.remove();}ME=mkP(CHAR==='m'?'Male_Adult_05':'Female_Adult_01');vestify(ME);ME.pos.set(PLAYER_X,0,PLAYER_Z);ME.yaw=Math.PI;play(ME,'breathe',{fade:0});pose(ME,0);}
 function go(d){mode='play';document.body.dataset.mode='play';$('ovTitle').hidden=true;paused=false;ac();if(AC){BT.t0=AC.currentTime+.05;}startAmb();startDay(d);
   if(ambN)ambN.g.gain.value=.15;camP.copy(CAMS[G.camMode].p);camL.copy(CAMS[G.camMode].l);$('beatHint').style.opacity=.9;}
-$('startBtn').onclick=async()=>{ac();await enableMotion();if(!Object.keys(BUF).length)loadSounds();go(QS.get('day')?+QS.get('day'):nextDay());};
+$('startBtn').onclick=()=>{unlockAudio();if(!Object.keys(BUF).length)loadSounds();go(QS.get('day')?+QS.get('day'):nextDay());};
 /* ================= boot ================= */
 (async()=>{try{await loadAll();makeMe();$('startBtn').disabled=false;$('loadTxt').textContent='준비 완료. 종은 오른손에.';showBest();}catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
-  addEventListener('pointerdown',function f(){ac();loadSounds();removeEventListener('pointerdown',f);},{once:true});
   requestAnimationFrame(loop);
-  window.__g={sim:(sec)=>{for(let i=0;i<sec*30;i++){simStep(1/30);camUpdate(1/30);}},G,ME:()=>ME,PEDS,spawn,spawnSpecial,planFor,ring,doBow,go,CAMS,cycleCam,endDay,BT,CAR,carolStart,S,cam,THREE,KET,startDay};})();
+  window.__g={BUF,AC:()=>AC,sim:(sec)=>{for(let i=0;i<sec*30;i++){simStep(1/30);camUpdate(1/30);}},G,ME:()=>ME,PEDS,spawn,spawnSpecial,planFor,ring,doBow,go,CAMS,cycleCam,endDay,BT,CAR,carolStart,S,cam,THREE,KET,startDay};})();
 </script></body></html>
