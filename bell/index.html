@@ -474,7 +474,7 @@ function worldUpdate(dt){if(G.ended)return;const h0=G.clock;G.clock+=dt*(END_H-S
   if(h>=END_H)endDay();}
 /* ================= main loop ================= */
 let last=performance.now();
-let acc=0;function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}const cap=mode==='play'?1/30:1/15;acc+=(now-last)/1000;if(acc<cap*.95&&window.__step===undefined){last=now;return;}let dt=Math.min(.05,acc);acc=0;last=now;if(window.__step!==undefined)dt=window.__stepDt||dt;
+let acc=0;function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}if(paused&&mode==='play'){last=now;acc=0;return;}const cap=QHI?(mode==='play'?1/30:1/15):0;acc+=(now-last)/1000;if(cap&&acc<cap*.95&&window.__step===undefined){last=now;return;}let dt=Math.min(.05,acc);acc=0;last=now;if(window.__step!==undefined)dt=window.__stepDt||dt;
   if(mode==='play'&&!paused)simStep(dt);
   else if(mode==='title'){G.clock=18.6;envUpdate(18.6,dt);if(ME){pose(ME,dt);}camTitle(now);}
   if(mode!=='title')camUpdate(dt);if(QHI){R.shadowMap.needsUpdate=(G.frame&1)===0||mode!=='play';comp.render();}else R.render(S,cam);}
