@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>딸랑딸랑 자선냄비</title>
+<title>구세군 자선냄비 시뮬레이션</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Gothic:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +59,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 
 <div id="ovTitle" class="ov"><div class="pnl">
   <div class="sub">12월 · 번화가 길모퉁이 · 빨간 냄비 하나</div>
-  <h1 class="logo">딸랑딸랑<br>자선냄비</h1>
+  <h1 class="logo">구세군<br>자선냄비</h1><div class="sub" style="font-size:20px;margin-top:-4px">시뮬레이션</div>
   <p>해 질 녘부터 밤까지, 길모퉁이에 서서 종을 친다.<br>사람들은 대부분 그냥 지나간다. 가끔, 누군가 멈춘다.<br>점수는 없다. 박자만 있다.</p>
   <div class="pick" id="pickC"><button type="button" data-c="m" class="on">🧔 봉사자 아저씨<small>20년째 이 자리</small></button><button type="button" data-c="f">🧣 대학생 봉사자<small>올해가 처음</small></button></div>
   <div id="loadBox"><div id="loadBarW"><div id="loadBar"></div></div><p id="loadTxt">냄비 닦는 중…</p></div>
@@ -206,7 +206,7 @@ function mkCar(bus){const g=new THREE.Group();const L=bus?11:rnd(4.2,4.8),Wd=bus
   const beam=new THREE.Mesh(new THREE.PlaneGeometry(7,2.2),new THREE.MeshBasicMaterial({map:glowTex,color:0x8a8070,transparent:true,opacity:.1,depthWrite:false,blending:THREE.AdditiveBlending}));beam.rotation.x=-Math.PI/2;beam.position.set(L/2+3.5,-.08,0);g.add(beam);
   g.visible=false;S.add(g);return {g,bus,L,on:false,v:0,dir:1,snd:false};}
 for(let i=0;i<10;i++)CARS.push(mkCar(false));CARS.push(mkCar(true));
-const LANES=[[3.35,-1],[5.6,-1],[8.5,1],[10.7,1]];let carT=1;
+const LANES=[[4.4,-1],[6.1,-1],[8.5,1],[10.7,1]];let carT=1;
 function carUpdate(dt,hour){carT-=dt;if(carT<=0){const rush=1+ss(17.8,18.3,hour)*(1-ss(19.6,20.4,hour))*.8;carT=rnd(1.2,4.2)/rush;const busy=Math.random()<.09;const C=CARS.find(c=>!c.on&&c.bus===busy)||CARS.find(c=>!c.on&&!c.bus);
     if(C){const [z,d]=pick(busy?LANES.slice(0,1).concat(LANES.slice(2,3)):LANES);if(!CARS.some(c=>c.on&&Math.abs(c.g.position.z-z)<.5&&Math.abs(c.g.position.x-(-d*XL))<16)){C.on=true;C.dir=d;C.v=C.bus?rnd(7,9):rnd(9,14);C.g.position.set(-d*XL,0,z);C.g.rotation.y=d>0?0:Math.PI;C.g.visible=true;C.snd=false;}}}
   CARS.forEach(C=>{if(!C.on)return;const ahead=CARS.find(o=>o!==C&&o.on&&Math.abs(o.g.position.z-C.g.position.z)<.5&&(o.g.position.x-C.g.position.x)*C.dir>0&&(o.g.position.x-C.g.position.x)*C.dir<(C.L+o.L)/2+3);
