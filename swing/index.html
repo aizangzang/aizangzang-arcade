@@ -167,11 +167,14 @@ function ik2(a,b,c,Tg,pole,w=1){const A=wp(a),B=wp(b),C=wp(c);const la=A.distanc
 const qAxis=(ax,a)=>new THREE.Quaternion().setFromAxisAngle(ax,a);
 /* ================= audio ================= */
 let AC=null,MG=null,sndOn=true;const BUF={};let SIL=null;
-function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.9;MG.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.85;const L=AC.createDynamicsCompressor();L.threshold.value=-8;L.ratio.value=12;L.attack.value=.003;L.release.value=.2;MG.connect(L);L.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}if(!SIL){SIL=new Audio('s/silence.mp3');SIL.loop=true;SIL.setAttribute('playsinline','');}SIL.play().catch(()=>{});ac();if(AC){try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}catch(e){}}}
-const SNDS={creak:'s/creak.mp3',amb:'s/park.mp3',pant:'s/pant.mp3',bark:'s/bark.mp3',whine:'s/whine.mp3',whoosh:'s/whoosh.mp3',go:'s/o_go.mp3',high:'s/o_high.mp3',scared:'s/o_scared.mp3',fun:'s/o_fun.mp3',sleepy:'s/o_sleepy.mp3',cheese:'s/o_cheese.mp3',bonk:'s/o_bonk.mp3',crash:'s/crash.mp3',thud:'s/thud.mp3',zoom:'s/zoom.mp3',ouch:'s/o_ouch.mp3',ohno:'s/o_ohno.mp3',fallv:'s/o_fall.mp3'};
+const SNDS={amb:'s/park.mp3',pant:'s/pant.mp3',bark:'s/bark.mp3',whine:'s/whine.mp3',whoosh:'s/whoosh.mp3',go:'s/o_go.mp3',high:'s/o_high.mp3',scared:'s/o_scared.mp3',fun:'s/o_fun.mp3',sleepy:'s/o_sleepy.mp3',cheese:'s/o_cheese.mp3',bonk:'s/o_bonk.mp3',crash:'s/crash.mp3',thud:'s/thud.mp3',zoom:'s/zoom.mp3',ouch:'s/o_ouch.mp3',ohno:'s/o_ohno.mp3',fallv:'s/o_fall.mp3'};
 async function loadSounds(){if(!ac()||loadSounds.busy)return;loadSounds.busy=true;await Promise.all(Object.entries(SNDS).map(async([k,u])=>{try{const b=await (await fetch(u)).arrayBuffer();BUF[k]=await new Promise((ok,no)=>{const r=AC.decodeAudioData(b,ok,no);if(r&&r.then)r.then(ok,no);});}catch(e){}}));loadSounds.busy=false;}
 ['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!AC||AC.state!=='running'||!SIL||SIL.paused)unlockAudio();if(AC&&!Object.keys(BUF).length&&!loadSounds.busy)loadSounds();},{passive:true}));
+/* soft chain squeak, synthesized (the recorded creak was pure crackle) */
+function squeak(v,side){if(!sndOn||!ac())return;const t=AC.currentTime,o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='triangle';const f0=side>0?820:700;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*1.18,t+.12);o.frequency.linearRampToValueAtTime(f0*1.05,t+.26);
+  f.type='bandpass';f.frequency.value=1100;f.Q.value=2.5;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(f);f.connect(g);g.connect(MG);o.start(t);o.stop(t+.32);}
 function playS(k,v=1,rate=1){if(!sndOn||!ac()||!BUF[k])return null;const s=AC.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(MG);s.start();return {s,g};}
 let ambN=null;function startAmb(){if(!AC||ambN||!BUF.amb)return;const s=AC.createBufferSource();s.buffer=BUF.amb;s.loop=true;const g=AC.createGain();g.gain.value=.22;s.connect(g);g.connect(MG);s.start();ambN={s,g};}
 let voiceT=0;function say(k,txt,s=2.2){bubble(ME,txt,s);if(voiceT<=0&&BUF[k]){playS(k,1);voiceT=2;}}
@@ -215,7 +218,7 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
   SW2.rotation.x=Math.sin(G.time*1.9)*.035+G.th*.04;
   const A=amp(),H=heightCm();if(H>G.maxH)G.maxH=H;if(H>=50&&!G.h50){G.h50=1;note('h50');}if(H>=100&&!G.h100){G.h100=1;note('h100');}
   // creak at each end, whoosh at the bottom when fast
-  const side=Math.sign(G.om);if(side!==G.lastSide&&A>.18){if(Math.random()<.85)playS('creak',clamp(A*.9,.15,.7),rnd(.92,1.08));}G.lastSide=side;
+  const side=Math.sign(G.om);if(side!==G.lastSide&&A>.3&&Math.random()<.4)squeak(clamp(A*.05,.015,.05),side);G.lastSide=side;
   const bottom=Math.abs(G.th)<.05&&Math.abs(G.om)>1.6;if(bottom&&!G.wb){G.wb=1;playS('whoosh',clamp((Math.abs(G.om)-1.4)*.4,.05,.45),rnd(.9,1.1));}if(!bottom)G.wb=0;
   // the dog's feelings
   const fun=ss(.12,.55,A),fear=ss(SCARE-.06,SCARE+.12,A);G.mood=lerp(G.mood,clamp(.35+fun*.65-fear*.9,0,1),dt*.6);G.scared=lerp(G.scared,fear,dt*2);
