@@ -234,8 +234,8 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
 function startFall(){G.fall={t:0,pitch:0,hit:false,z0:ME.pos.z};G.streak=0;note('trip');playS('fallv',1);bubble(ME,'어어… 어어어!',1.6);}
 function fallUpdate(dt){const F=G.fall;F.t+=dt;const t=F.t;
   // lunge, stumble, face-plant, lie there, get up
-  F.pitch=t<.35?ss(0,.35,t)*.35:t<.8?.35+ss(.35,.8,t)*1.15:t<2.6?1.5:t<3.4?1.5*(1-ss(2.6,3.4,t)):0;
-  const step=t<.8?ss(0,.6,t)*.35:t<2.6?.35:.35*(1-ss(2.6,3.4,t));ME.root.position.z=F.z0+step;ME.pos.z=F.z0+step*(t>3.4?1:0);
+  F.pitch=t<.35?ss(0,.35,t)*.22:t<.85?.22+ss(.35,.85,t)*1.28:t<2.6?1.5:t<3.4?1.5*(1-ss(2.6,3.4,t)):0;
+  ME.root.position.z=F.z0;ME.pos.z=F.z0;
   ME.root.rotation.x=F.pitch;ME.root.updateMatrixWorld(true);
   ['R','L'].forEach((sd,i)=>{const ua=ME.B[sd+'_UpperArm'];if(!ua)return;const sh=wp(ua);const T=sh.clone().add(V(i?.25:-.25,-.1,.55).applyAxisAngle(V(1,0,0),F.pitch*.6));ik2(ua,ME.B[sd+'_Forearm'],ME.B[sd+'_Hand'],T,sh.clone().add(V(i?.6:-.6,-.4,0)));});
   if(t>.8&&!F.thud){F.thud=1;G.shake=.35;playS('thud',.9,.8);popAt(wp(ME.B.Head||ME.root),'철퍼덕!');}
