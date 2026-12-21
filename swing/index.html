@@ -196,9 +196,9 @@ const heightCm=()=>Math.round(LEN*(1-Math.cos(amp()))*100);
 function pusherZ(){return PIV.z-LEN*Math.sin(Math.max(.12,amp()))-.36;}
 function reach(){// seat back surface in world z vs pusher's hands
   const seatZ=PIV.z+Math.sin(G.th)*LEN-.25;return seatZ-(ME?ME.pos.z+.42:-1);}
-function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const near=r<.28;
+function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const near=r<.34;
   if(G.fall||G.fly)return;
-  if(!near){if(r>.55){startFall();}else popAt(wp(ME.B.R_Hand),'허공…');return;}
+  if(!near){G.miss=(G.time-(G.missT||-9)<1.2)?(G.miss||0)+1:1;G.missT=G.time;if(r>1.1&&G.miss>=2){G.miss=0;startFall();}else popAt(wp(ME.B.R_Hand),G.miss>=1&&r>1.1?'어어…':'허공…');return;}
   G.pushes++;REC.pushes=(REC.pushes||0)+1;
   if(G.om<-.45){// still coming toward us: bonk
     G.om*=.35;G.bonkT=.5;G.streak=0;popAt(dogHead(),'쿵!');note('bonk');if(Math.random()<.6)say('bonk','앗 미안!',1.6);G.mood=Math.max(0,G.mood-.12);return;}
@@ -258,7 +258,7 @@ function landReset(){if(!DOG)return;const w=DOG.wrap;S.remove(w);w.quaternion.id
 /* ================= pusher ================= */
 function meUpdate(dt){if(!ME)return;G.pushT+=dt;const tz=pusherZ();if(!G.fall)ME.pos.z=lerp(ME.pos.z,clamp(tz,-2.2,-.75),dt*1.2);ME.pos.x=PIV.x+.02;ME.yaw=0;
   ME.mixer.update(dt);ME.root.position.copy(ME.pos);ME.root.rotation.set(0,ME.yaw,0);if(G.fall){fallUpdate(dt);ME.root.updateMatrixWorld(true);return;}ME.root.updateMatrixWorld(true);
-  const r=reach();const ready=r<.28&&G.om>-.45;$('push').classList.toggle('ready',ready&&G.om<.35&&mode==='play');
+  const r=reach();const ready=r<.34&&G.om>-.45;$('push').classList.toggle('ready',ready&&G.om<.35&&mode==='play');
   // hands: reach for the bucket when close, push through, otherwise rest forward
   const pw=G.pushT<.35?Math.sin(G.pushT/.35*Math.PI):0;const near=clamp(1-(r-.05)/.45,0,1);
   const seatBack=V(PIV.x,0,0);seatBack.set(0,SEAT_Y+.2,-.24).applyMatrix4(SW.matrixWorld);
