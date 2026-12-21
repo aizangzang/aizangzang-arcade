@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>강아지 그네 밀어주기</title>
+<title>그네 시뮬레이션</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Gothic:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -57,7 +57,7 @@ body:not([data-mode="play"]) .play{display:none!important}
 
 <div id="ovTitle" class="ov"><div class="pnl">
   <div class="sub">동네 공원 · 놀이터 그네</div>
-  <h1 class="logo">강아지<br>그네 밀어주기</h1>
+  <h1 class="logo">그네<br>시뮬레이션</h1>
   <p>우리 강아지가 그네에 앉았다. 혀는 이미 나와 있다.<br>타이밍 맞춰 살살 밀어주자. 너무 높으면 무서워한다.</p>
   <div class="pick" id="pickD"><button type="button" data-d="frenchie" class="on"><i>🐶</i>두부<small>프렌치불독</small></button><button type="button" data-d="corgi"><i>🦊</i>호두<small>웰시코기</small></button><button type="button" data-d="pom"><i>🧸</i>솜이<small>포메라니안</small></button></div>
   <div id="loadBox"><div id="loadBarW"><div id="loadBar"></div></div><p id="loadTxt">그네 닦는 중…</p></div>
@@ -169,7 +169,7 @@ const qAxis=(ax,a)=>new THREE.Quaternion().setFromAxisAngle(ax,a);
 let AC=null,MG=null,sndOn=true;const BUF={};let SIL=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.9;MG.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}if(!SIL){SIL=new Audio('s/silence.mp3');SIL.loop=true;SIL.setAttribute('playsinline','');}SIL.play().catch(()=>{});ac();if(AC){try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}catch(e){}}}
-const SNDS={creak:'s/creak.mp3',amb:'s/park.mp3',pant:'s/pant.mp3',bark:'s/bark.mp3',whine:'s/whine.mp3',whoosh:'s/whoosh.mp3',go:'s/o_go.mp3',high:'s/o_high.mp3',scared:'s/o_scared.mp3',fun:'s/o_fun.mp3',sleepy:'s/o_sleepy.mp3',cheese:'s/o_cheese.mp3',bonk:'s/o_bonk.mp3'};
+const SNDS={creak:'s/creak.mp3',amb:'s/park.mp3',pant:'s/pant.mp3',bark:'s/bark.mp3',whine:'s/whine.mp3',whoosh:'s/whoosh.mp3',go:'s/o_go.mp3',high:'s/o_high.mp3',scared:'s/o_scared.mp3',fun:'s/o_fun.mp3',sleepy:'s/o_sleepy.mp3',cheese:'s/o_cheese.mp3',bonk:'s/o_bonk.mp3',crash:'s/crash.mp3',thud:'s/thud.mp3',zoom:'s/zoom.mp3',ouch:'s/o_ouch.mp3',ohno:'s/o_ohno.mp3',fallv:'s/o_fall.mp3'};
 async function loadSounds(){if(!ac()||loadSounds.busy)return;loadSounds.busy=true;await Promise.all(Object.entries(SNDS).map(async([k,u])=>{try{const b=await (await fetch(u)).arrayBuffer();BUF[k]=await new Promise((ok,no)=>{const r=AC.decodeAudioData(b,ok,no);if(r&&r.then)r.then(ok,no);});}catch(e){}}));loadSounds.busy=false;}
 ['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!AC||AC.state!=='running'||!SIL||SIL.paused)unlockAudio();if(AC&&!Object.keys(BUF).length&&!loadSounds.busy)loadSounds();},{passive:true}));
 function playS(k,v=1,rate=1){if(!sndOn||!ac()||!BUF[k])return null;const s=AC.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(MG);s.start();return {s,g};}
@@ -178,26 +178,27 @@ let voiceT=0;function say(k,txt,s=2.2){bubble(ME,txt,s);if(voiceT<=0&&BUF[k]){pl
 /* ================= bubbles ================= */
 const TAGS=new Map();function bubble(P,txt,s=2.2,dog=false){let t=TAGS.get(P);if(!t){t={el:document.createElement('div'),T:0};t.el.className='bub'+(dog?' dog':'');document.body.appendChild(t.el);TAGS.set(P,t);}t.el.textContent=txt;t.T=s;if(window.__capLog)window.__capLog.push([G.frame,dog?'dog':'me',txt]);}
 const _sp=V();function bubblesUpdate(dt){TAGS.forEach((t,P)=>{t.T-=dt;if(t.T<=0||mode!=='play'){t.el.style.display='none';return;}const p=P===DOGT?dogHead(_sp):(P.B&&P.B.Head?wp(P.B.Head,_sp):_sp.set(0,1.8,0));p.y+=P===DOGT?.22:.3;p.project(cam);t.el.style.display=p.z<1?'block':'none';t.el.style.left=((p.x*.5+.5)*innerWidth)+'px';t.el.style.top=((-p.y*.5+.5)*innerHeight)+'px';});}
-const DOGT={};function dogHead(o=V()){if(!DOG)return o.set(PIV.x,.8,0);return o.set(0,SEAT_Y+.035+BREEDS[BREED].h*.82,0).applyMatrix4(SW.matrixWorld);}
+const DOGT={};function dogHead(o=V()){if(!DOG)return o.set(PIV.x,.8,0);if(G.fly){DOG.wrap.updateMatrixWorld(true);return o.set(0,BREEDS[BREED].h*.82,0).applyMatrix4(DOG.wrap.matrixWorld);}return o.set(0,SEAT_Y+.035+BREEDS[BREED].h*.82,0).applyMatrix4(SW.matrixWorld);}
 function popAt(p,txt){const s=p.clone().project(cam);if(s.z>1)return;const e=document.createElement('div');e.className='pop';e.textContent=txt;e.style.left=((s.x*.5+.5)*innerWidth)+'px';e.style.top=((-s.y*.5+.5)*innerHeight)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1100);}
 /* ================= state ================= */
 const G={frame:0,th:-.05,om:0,pushes:0,good:0,streak:0,bestStreak:0,maxH:0,time:0,pushT:9,bonkT:0,mood:.5,scared:0,gentleT:0,asleep:false,lastPeak:0,camMode:0,camYaw:0,camPitch:0,camZoom:1,dir:0,lastSide:0,wasNear:false,photos:[],startedAt:0};
 let mode='title',paused=false;
-const DEV={push1:'🤲 첫 밀기',nice:'✨ 딱 맞는 타이밍',streak10:'🎵 10번 연속 딱딱',bonk:'💥 다가오는데 밀어서 쿵',h50:'📏 50cm 넘게',h100:'📏 1m 넘게',scared:'😨 너무 높아서 낑낑',bark:'🐶 신나서 멍!',ears:'👂 귀 펄럭펄럭',sleepy:'😴 살살 태웠더니 꾸벅꾸벅',photo:'📸 그네 사진',min3:'⏱️ 3분 넘게 그네',frenchie:'🐶 두부 태움',corgi:'🦊 호두 태움',pom:'🧸 솜이 태움',all3:'🏅 셋 다 태워봄',pov:'👀 강아지 시점으로 타봄'};
+const DEV={push1:'🤲 첫 밀기',nice:'✨ 딱 맞는 타이밍',streak10:'🎵 10번 연속 딱딱',bonk:'💥 다가오는데 밀어서 쿵',h50:'📏 50cm 넘게',h100:'📏 1m 넘게',scared:'😨 너무 높아서 낑낑',bark:'🐶 신나서 멍!',ears:'👂 귀 펄럭펄럭',sleepy:'😴 살살 태웠더니 꾸벅꾸벅',photo:'📸 그네 사진',min3:'⏱️ 3분 넘게 그네',frenchie:'🐶 두부 태움',corgi:'🦊 호두 태움',pom:'🧸 솜이 태움',all3:'🏅 셋 다 태워봄',pov:'👀 강아지 시점으로 타봄',trip:'🤸 헛손질하다 철퍼덕',crash:'💫 그네랑 쿠당탕탕',fly:'🚀 강아지가 날아감',land:'🐾 날아갔다가 멀쩡히 착지'};
 let REC={};try{REC=JSON.parse(localStorage.getItem('swing_rec')||'{}');}catch(e){}
 function saveRec(){try{localStorage.setItem('swing_rec',JSON.stringify(REC));}catch(e){}}
 function note(k){const first=!(REC.d&&REC.d[k]);REC.d=REC.d||{};REC.d[k]=(REC.d[k]||0)+1;saveRec();if(first&&mode==='play')toast('📔 '+DEV[k]);if(['frenchie','corgi','pom'].every(b=>REC.d[b])&&!REC.d.all3)note('all3');}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 let thinkT=0;function think(t,s=3){const e=$('think');e.textContent=t;e.style.opacity=1;thinkT=s;}
 /* ================= swing physics ================= */
-const GRAV=9.8,DAMP=.075,SCARE=.82;// rad
+const GRAV=9.8,DAMP=.075,SCARE=.82,FLY=1.2;// rad
 const amp=()=>{const E=.5*G.om*G.om+GRAV/LEN*(1-Math.cos(G.th));return Math.acos(clamp(1-E*LEN/GRAV,-1,1));};
 const heightCm=()=>Math.round(LEN*(1-Math.cos(amp()))*100);
 function pusherZ(){return PIV.z-LEN*Math.sin(Math.max(.12,amp()))-.36;}
 function reach(){// seat back surface in world z vs pusher's hands
   const seatZ=PIV.z+Math.sin(G.th)*LEN-.25;return seatZ-(ME?ME.pos.z+.42:-1);}
 function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const near=r<.28;
-  if(!near){popAt(wp(ME.B.R_Hand),'허공…');return;}
+  if(G.fall||G.fly)return;
+  if(!near){if(r>.55){startFall();}else popAt(wp(ME.B.R_Hand),'허공…');return;}
   G.pushes++;REC.pushes=(REC.pushes||0)+1;
   if(G.om<-.45){// still coming toward us: bonk
     G.om*=.35;G.bonkT=.5;G.streak=0;popAt(dogHead(),'쿵!');note('bonk');if(Math.random()<.6)say('bonk','앗 미안!',1.6);G.mood=Math.max(0,G.mood-.12);return;}
@@ -208,6 +209,8 @@ function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const 
   const el=$('push');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),100);}
 function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps;const a=-GRAV/LEN*Math.sin(G.th)-DAMP*G.om;G.om+=a*h;G.th+=G.om*h;}
   // block the seat from passing through the pusher's hands when they are in the way
+  if(G.fall&&G.fall.t>.45&&G.fall.t<2.6&&!G.fall.hit){const seatBack=PIV.z+Math.sin(G.th)*LEN-.25;const bodyFront=ME.pos.z+Math.sin(G.fall.pitch)*1.1;if(seatBack<bodyFront+.1&&G.om<0&&Math.cos(G.th)*LEN>1.2){crash();}}
+  if(!G.fly&&DOG&&amp()>FLY&&G.th>.5&&G.om>0)launch();
   SW.rotation.x=G.th;SW.updateMatrixWorld(true);
   SW2.rotation.x=Math.sin(G.time*1.9)*.035+G.th*.04;
   const A=amp(),H=heightCm();if(H>G.maxH)G.maxH=H;if(H>=50&&!G.h50){G.h50=1;note('h50');}if(H>=100&&!G.h100){G.h100=1;note('h100');}
@@ -226,9 +229,35 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
   const acc=-GRAV/LEN*Math.sin(G.th);G.hv=(G.hv||0)+((-acc*.035-G.scared*.25+(G.asleep?.35:0))-(G.hx||0))*dt*18;G.hv*=Math.exp(-dt*5);G.hx=(G.hx||0)+G.hv*dt;
   U.head.value.set(G.hx+Math.sin(G.time*2.2)*.03,Math.sin(G.time*.7)*.18*(1-G.scared)*(G.asleep?.2:1)+(G.lookY||0),Math.sin(G.time*1.3)*.05);
   U.ear.value=clamp(G.om*.12+(G.scared*-.6),-.5,.5)*(BREED==='pom'?.4:1);U.pant.value=Math.sin(G.time*(G.asleep?2:11))*(G.asleep?.4:fun);}
+
+/* ================= slapstick: owner trips, dog flies ================= */
+function startFall(){G.fall={t:0,pitch:0,hit:false,z0:ME.pos.z};G.streak=0;note('trip');playS('fallv',1);bubble(ME,'어어… 어어어!',1.6);}
+function fallUpdate(dt){const F=G.fall;F.t+=dt;const t=F.t;
+  // lunge, stumble, face-plant, lie there, get up
+  F.pitch=t<.35?ss(0,.35,t)*.35:t<.8?.35+ss(.35,.8,t)*1.15:t<2.6?1.5:t<3.4?1.5*(1-ss(2.6,3.4,t)):0;
+  const step=t<.8?ss(0,.6,t)*.35:t<2.6?.35:.35*(1-ss(2.6,3.4,t));ME.root.position.z=F.z0+step;ME.pos.z=F.z0+step*(t>3.4?1:0);
+  ME.root.rotation.x=F.pitch;ME.root.updateMatrixWorld(true);
+  ['R','L'].forEach((sd,i)=>{const ua=ME.B[sd+'_UpperArm'];if(!ua)return;const sh=wp(ua);const T=sh.clone().add(V(i?.25:-.25,-.1,.55).applyAxisAngle(V(1,0,0),F.pitch*.6));ik2(ua,ME.B[sd+'_Forearm'],ME.B[sd+'_Hand'],T,sh.clone().add(V(i?.6:-.6,-.4,0)));});
+  if(t>.8&&!F.thud){F.thud=1;G.shake=.35;playS('thud',.9,.8);popAt(wp(ME.B.Head||ME.root),'철퍼덕!');}
+  if(t>2.3&&!F.say){F.say=1;say('ouch','아야야…',1.6);}
+  if(t>3.5){ME.root.rotation.x=0;G.fall=null;}}
+function crash(){const F=G.fall;F.hit=true;G.om=Math.abs(G.om)*.35+.4;G.shake=.9;playS('crash',1);note('crash');G.mood=Math.max(0,G.mood-.2);
+  popAt(dogHead().add(V(0,.2,0)),'쿠당탕탕!!');bubble(DOGT,'깨갱?!',1.6,true);setTimeout(()=>popAt(wp(ME.B.Head||ME.root).add(V(0,.25,0)),'💫'),300);F.t=Math.max(F.t,1.6);}
+const STARS=[];
+function launch(){const w=DOG.wrap;SW.updateMatrixWorld(true);const m=w.matrixWorld.clone();SW.remove(w);S.add(w);m.decompose(w.position,w.quaternion,w.scale);
+  const v=V(0,Math.sin(G.th),Math.cos(G.th)).multiplyScalar(LEN*G.om).add(V(rnd(-.4,.4),1.6,0));if(v.length()>5.2)v.multiplyScalar(5.2/v.length());G.fly={t:0,v,spin:V(rnd(4,7),rnd(-3,3),rnd(-2,2)),b:0,landed:false,dazeT:0};
+  playS('zoom',1);playS('whine',.7,1.2);note('fly');bubble(DOGT,'끼야아아!!',1.8,true);setTimeout(()=>say('ohno','안 돼! 괜찮아?!',2.2),600);G.shake=.4;}
+function flyUpdate(dt){const F=G.fly;if(!F||!DOG)return;F.t+=dt;const w=DOG.wrap;
+  if(!F.landed){F.v.y-=GRAV*dt;w.position.addScaledVector(F.v,dt);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(F.spin.x*dt,F.spin.y*dt,F.spin.z*dt));w.quaternion.premultiply(q);
+    if(w.position.y<=0&&F.v.y<0){w.position.y=0;F.b++;playS('thud',.8,1+F.b*.1);G.shake=.25;F.v.y=-F.v.y*.32;F.v.x*=.5;F.v.z*=.5;F.spin.multiplyScalar(.45);if(F.b>=3||Math.abs(F.v.y)<.6){F.landed=true;F.dazeT=0;F.q0=w.quaternion.clone();
+      const e=new THREE.Euler().setFromQuaternion(w.quaternion,'YXZ');F.q1=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,e.y,0,'YXZ'));popAt(dogHead(),'@_@');bubble(DOGT,'@_@',2.2,true);}}}
+  else{F.dazeT+=dt;w.quaternion.slerpQuaternions(F.q0,F.q1,ss(.3,1.2,F.dazeT));w.position.y=Math.max(0,Math.sin(clamp((F.dazeT-1.8)/.35,0,1)*Math.PI)*.18);
+    if(F.dazeT>1.9&&!F.ok){F.ok=1;playS('bark',.9);bubble(DOGT,'멍! (멀쩡)',1.8,true);note('land');}
+    if(F.dazeT>3.6&&!F.back){F.back=1;const f=$('flash');f.style.background='#000';f.style.transition='opacity .35s';f.style.opacity=1;setTimeout(()=>{landReset();f.style.opacity=0;setTimeout(()=>f.style.background='#fff',400);},380);}}}
+function landReset(){if(!DOG)return;const w=DOG.wrap;S.remove(w);w.quaternion.identity();w.scale.set(1,1,1);SW.add(w);setDog(BREED);G.fly=null;G.th=-.03;G.om=0;G.scared=0;think('(다시 그네에 앉혔다. 이번엔 살살…)',2.6);}
 /* ================= pusher ================= */
-function meUpdate(dt){if(!ME)return;G.pushT+=dt;const tz=pusherZ();ME.pos.z=lerp(ME.pos.z,clamp(tz,-2.2,-.75),dt*1.2);ME.pos.x=PIV.x+.02;ME.yaw=0;
-  ME.mixer.update(dt);ME.root.position.copy(ME.pos);ME.root.rotation.set(0,ME.yaw,0);ME.root.updateMatrixWorld(true);
+function meUpdate(dt){if(!ME)return;G.pushT+=dt;const tz=pusherZ();if(!G.fall)ME.pos.z=lerp(ME.pos.z,clamp(tz,-2.2,-.75),dt*1.2);ME.pos.x=PIV.x+.02;ME.yaw=0;
+  ME.mixer.update(dt);ME.root.position.copy(ME.pos);ME.root.rotation.set(0,ME.yaw,0);if(G.fall){fallUpdate(dt);ME.root.updateMatrixWorld(true);return;}ME.root.updateMatrixWorld(true);
   const r=reach();const ready=r<.28&&G.om>-.45;$('push').classList.toggle('ready',ready&&G.om<.35&&mode==='play');
   // hands: reach for the bucket when close, push through, otherwise rest forward
   const pw=G.pushT<.35?Math.sin(G.pushT/.35*Math.PI):0;const near=clamp(1-(r-.05)/.45,0,1);
@@ -243,7 +272,7 @@ function camUpdate(dt){const C=CAMS[G.camMode];const port=innerWidth<innerHeight
   if(C.pov){const h=dogHead();const f=V(0,-.1,1).applyQuaternion(SW.getWorldQuaternion(new THREE.Quaternion())).normalize();const p=h.clone().add(V(0,.05,0)).addScaledVector(f,.12);cam.position.copy(p);const look=p.clone().addScaledVector(f,3);look.x+=Math.sin(G.camYaw)*-2.5;look.y+=G.camPitch*3;cam.lookAt(look);camP.copy(p);camL.copy(look);
     if(DOG)DOG.wrap.visible=false;const fv=port?96:C.fov;if(cam.fov!==fv){cam.fov=fv;cam.updateProjectionMatrix();}return;}
   if(DOG)DOG.wrap.visible=true;const off=C.p.clone().sub(C.l).applyAxisAngle(V(0,1,0),G.camYaw);const pr=off.clone().normalize();off.applyAxisAngle(V().crossVectors(V(0,1,0),pr).normalize(),G.camPitch);off.multiplyScalar(G.camZoom*(port?1.35:1));
-  const p=C.l.clone().add(off);camP.lerp(p,Math.min(1,dt*4));camL.lerp(C.l,Math.min(1,dt*4));cam.position.copy(camP);cam.lookAt(camL);const fov=port?C.fov*1.3:C.fov;if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,Math.min(1,dt*5));cam.updateProjectionMatrix();}}
+  const p=C.l.clone().add(off);if(G.shake>0){G.shake-=dt;p.x+=rnd(-1,1)*G.shake*.25;p.y+=rnd(-1,1)*G.shake*.25;}camP.lerp(p,Math.min(1,dt*4));camL.lerp(C.l,Math.min(1,dt*4));cam.position.copy(camP);cam.lookAt(camL);const fov=port?C.fov*1.3:C.fov;if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,Math.min(1,dt*5));cam.updateProjectionMatrix();}}
 function cycleCam(){G.camMode=(G.camMode+1)%CAMS.length;G.camYaw=0;G.camPitch=0;G.camZoom=1;toast('🎥 '+CAMS[G.camMode].n);if(CAMS[G.camMode].pov)note('pov');}
 /* ================= HUD ================= */
 const MOODS=['😐','🙂','😊','😆','🤩'];
@@ -251,7 +280,7 @@ function hudUpdate(){const H=heightCm();const b=BREEDS[BREED];$('info').innerHTM
   $('hgtBar').style.height=clamp(amp()/1.0*100,0,100)+'%';$('mood').textContent=G.asleep?'😴':G.scared>.4?'😨':MOODS[clamp(Math.floor(G.mood*5),0,4)];}
 /* ================= loop ================= */
 let last=performance.now();
-function simStep(dt){G.frame++;G.time+=dt;voiceT-=dt;swingUpdate(dt);meUpdate(dt);bubblesUpdate(dt);if(G.frame%6===0)hudUpdate();if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
+function simStep(dt){G.frame++;G.time+=dt;voiceT-=dt;swingUpdate(dt);flyUpdate(dt);meUpdate(dt);bubblesUpdate(dt);if(G.frame%6===0)hudUpdate();if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
   if(G.time>180&&!G.m3){G.m3=1;note('min3');}if(G.pushes>=2)$('pushHint').style.opacity=0;}
 function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}let dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode==='play'&&!paused){simStep(dt);camUpdate(dt);}
@@ -283,7 +312,7 @@ function endSession(){mode='end';document.body.dataset.mode='end';REC.maxH=Math.
 $('eAgain').onclick=()=>{$('ovEnd').hidden=true;go();};$('eTi').onclick=()=>{$('ovEnd').hidden=true;toTitle();};
 function toTitle(){mode='title';document.body.dataset.mode='title';$('ovTitle').hidden=false;showBest();if(ambN)ambN.g.gain.value=0;}
 function showBest(){$('best').textContent=REC.pushes?`지금까지 ${REC.pushes.toLocaleString()}번 밀었다 · 최고 ${REC.maxH||0}cm`:'';}
-function go(){mode='play';document.body.dataset.mode='play';$('ovTitle').hidden=true;paused=false;Object.assign(G,{th:-.05,om:0,pushes:0,good:0,streak:0,bestStreak:0,maxH:0,time:0,pushT:9,mood:.5,scared:0,gentleT:0,asleep:false,photos:[],h50:0,h100:0,m3:0,eN:0,sN:0});
+function go(){mode='play';document.body.dataset.mode='play';$('ovTitle').hidden=true;paused=false;Object.assign(G,{th:-.05,om:0,pushes:0,good:0,streak:0,bestStreak:0,maxH:0,time:0,pushT:9,mood:.5,scared:0,gentleT:0,asleep:false,photos:[],h50:0,h100:0,m3:0,eN:0,sN:0,fall:null,shake:0});if(G.fly)landReset();G.fly=null;
   note(BREED);unlockAudio();startAmb();if(ambN)ambN.g.gain.value=.22;ME.pos.z=pusherZ();camP.copy(CAMS[G.camMode].p||V());camL.copy(CAMS[G.camMode].l||V());$('pushHint').style.opacity=.9;think(`(${BREEDS[BREED].name}가 그네에 앉아서 나를 쳐다본다)`,3);hudUpdate();}
 $('startBtn').onclick=()=>{unlockAudio();if(!Object.keys(BUF).length)loadSounds();go();};
 /* ================= boot ================= */
