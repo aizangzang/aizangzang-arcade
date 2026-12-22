@@ -61,9 +61,16 @@ body:not([data-mode="play"]) .play{display:none!important}
   <p>우리 강아지가 그네에 앉았다. 혀는 이미 나와 있다.<br>타이밍 맞춰 살살 밀어주자. 너무 높으면 무서워한다.</p>
   <div class="pick" id="pickD"><button type="button" data-d="frenchie" class="on"><i>🐶</i>두부<small>프렌치불독</small></button><button type="button" data-d="corgi"><i>🦊</i>호두<small>웰시코기</small></button><button type="button" data-d="pom"><i>🧸</i>솜이<small>포메라니안</small></button></div>
   <div id="loadBox"><div id="loadBarW"><div id="loadBar"></div></div><p id="loadTxt">그네 닦는 중…</p></div>
-  <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🛝 그네 태우기</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 그네 일지</button></div>
+  <div class="menu"><button class="pri" id="startBtn" type="button" disabled>🛝 그네 태우기</button><button id="duoBtn" type="button" disabled>👫 친구랑 옆 그네 밀기</button><button id="howBtn" type="button">🎮 조작법</button><button id="diaryBtn" type="button">📔 그네 일지</button></div>
   <p id="best" style="font-weight:800"></p>
   <div class="cred">Instagram @aizangzang · hsjong20@naver.com<br>강아지: AI 생성 3D · 사람: Microsoft Rocketbox (MIT) · 공원 HDRI·바닥: Poly Haven (CC0) · three.js</div></div></div>
+<div id="ovNet" class="ov" hidden><div class="pnl"><h2>👫 친구랑 옆 그네 밀기</h2>
+<p>방을 만들고 코드를 보내면, 친구가 옆 그네에 자기 강아지를 태우고 와서 같이 밀어요. 각자 자기 그네를 밀어요.</p>
+<div id="nStart" class="menu"><button class="pri" id="mkRoom" type="button">방 만들기</button>
+<div style="display:flex;gap:8px"><input id="codeIn" maxlength="4" placeholder="방 코드" autocomplete="off" style="flex:1;min-width:0;font-family:var(--display);font-size:22px;text-align:center;text-transform:uppercase;border:3px solid #000;border-radius:12px;padding:8px"><button id="joinBtn" type="button" style="font-family:var(--display);font-size:19px;padding:10px 16px;border:3px solid #000;box-shadow:3px 3px 0 #000;background:var(--acc2);border-radius:12px;cursor:pointer">참가</button></div></div>
+<div id="nRoom" hidden><p>방 코드</p><div id="roomCode" style="font-family:var(--display);font-size:56px;letter-spacing:8px">----</div><div class="menu"><button id="copyLink" type="button">초대 링크 복사</button><button class="pri" id="nGo" type="button">🛝 먼저 타고 있기</button></div></div>
+<p id="nStat" style="font-weight:800"></p><p id="nErr" style="color:#c0392b;font-weight:800"></p>
+<div class="menu"><button id="nClose" type="button">닫기</button></div></div></div>
 <div id="ovPause" class="ov" hidden><div class="pnl"><h2>잠깐 쉬는 중</h2><div id="pStat" class="stats"></div><div class="menu"><button class="pri" id="pRes" type="button">계속 밀기</button><button id="pEnd" type="button">그네 그만 타기</button><button id="pTi" type="button">타이틀로</button></div></div></div>
 <div id="ovDiary" class="ov" hidden><div class="pnl"><div id="diaryBox"></div><div class="menu"><button id="dClose" type="button">닫기</button></div></div></div>
 <div id="ovEnd" class="ov" hidden><div class="pnl"><h2 id="endH">오늘 그네 끝</h2><div id="endStats" class="stats"></div><div id="photoBox"></div><p id="endTxt"></p><div class="menu"><button class="pri" id="eAgain" type="button">🛝 한 번 더</button><button id="eTi" type="button">타이틀로</button></div></div></div>
@@ -123,7 +130,7 @@ const SEAT_Y=-LEN;// seat bottom in group space
   [[.255,0],[-.255,0]].forEach(([x])=>{const top=V(x*1.0,0,0);chain(SW,top,V(x,SEAT_Y+.22,-.12));chain(SW,top,V(x,SEAT_Y+.12,.18));});
   [-1,1].forEach(s=>{const h=new THREE.Mesh(new THREE.TorusGeometry(.03,.007,6,12),chainM);h.position.set(s*.255,0,0);h.rotation.y=Math.PI/2;SW.add(h);});}
 // a second, empty belt swing beside it
-const SW2=new THREE.Group();SW2.position.set(.62,2.32,0);S.add(SW2);{const belt=new THREE.Mesh(new THREE.BoxGeometry(.48,.03,.17),rubber);belt.position.y=-1.55;belt.castShadow=true;SW2.add(belt);[-.22,.22].forEach(x=>chain(SW2,V(x,0,0),V(x,-1.54,0)));}
+const SW2=new THREE.Group();SW2.position.set(.62,2.32,0);S.add(SW2);SW.children.forEach(c=>{const k=c.clone();SW2.add(k);});const PIV2=SW2.position.clone();
 /* ---------- the dogs (AI image→3D, static mesh + soft head/ear jiggle in the shader) ---------- */
 const GL=new GLTFLoader();
 const BREEDS={frenchie:{name:'두부',kind:'프렌치불독',h:.5,neck:.62,ear:.86,col:0xffffff},corgi:{name:'호두',kind:'웰시코기',h:.55,neck:.6,ear:.84},pom:{name:'솜이',kind:'포메라니안',h:.47,neck:.58,ear:.86,lift:.05}};
@@ -147,7 +154,7 @@ function setDog(k){BREED=k;if(DOG)SW.remove(DOG.wrap);DOG=DOGS[k];if(!DOG)return
 /* ---------- the pusher (Rocketbox) ---------- */
 const tgaStub='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const FBXL=new FBXLoader((()=>{const m=new THREE.LoadingManager();m.setURLModifier(u=>/\.tga$/i.test(u)?tgaStub:u);return m;})());
-const CODES={Female_Adult_01:'f001'};const CLIP={};
+const CODES={Female_Adult_01:'f001',Male_Adult_02:'m003'};const CLIP={};
 function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:Array.from({length:t.v.length/(t.q?4:3)},(_,i)=>+(i/j.fps).toFixed(3));return t.q?new THREE.QuaternionKeyframeTrack(t.n,times,t.v):new THREE.VectorKeyframeTrack(t.n,times,t.v);});return new THREE.AnimationClip(j.name,j.d,tracks);}
 const TX={};const tx=(u,lin)=>TX[u]||(TX[u]=(()=>{const t=TL.load(u);if(!lin)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})());
 function prep(n,o){const code=CODES[n];o.scale.setScalar(.01);const L=[];o.traverse(c=>{if(c.isLight)L.push(c);});L.forEach(c=>c.parent.remove(c));
@@ -169,18 +176,19 @@ const qAxis=(ax,a)=>new THREE.Quaternion().setFromAxisAngle(ax,a);
 let AC=null,MG=null,sndOn=true;const BUF={};let SIL=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.85;const L=AC.createDynamicsCompressor();L.threshold.value=-8;L.ratio.value=12;L.attack.value=.003;L.release.value=.2;MG.connect(L);L.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}if(!SIL){SIL=new Audio('s/silence.mp3');SIL.loop=true;SIL.setAttribute('playsinline','');}SIL.play().catch(()=>{});ac();if(AC){try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}catch(e){}}}
-const SNDS={amb:'s/park.mp3',pant:'s/pant.mp3',bark:'s/bark.mp3',whine:'s/whine.mp3',whoosh:'s/whoosh.mp3',go:'s/o_go.mp3',high:'s/o_high.mp3',scared:'s/o_scared.mp3',fun:'s/o_fun.mp3',sleepy:'s/o_sleepy.mp3',cheese:'s/o_cheese.mp3',bonk:'s/o_bonk.mp3',crash:'s/crash.mp3',thud:'s/thud.mp3',zoom:'s/zoom.mp3',ouch:'s/o_ouch.mp3',ohno:'s/o_ohno.mp3',fallv:'s/o_fall.mp3'};
+const SNDS={pant:'s/pant.mp3',bark:'s/bark.mp3',whine:'s/whine.mp3',whoosh:'s/whoosh.mp3',go:'s/o_go.mp3',high:'s/o_high.mp3',scared:'s/o_scared.mp3',fun:'s/o_fun.mp3',sleepy:'s/o_sleepy.mp3',cheese:'s/o_cheese.mp3',bonk:'s/o_bonk.mp3',crash:'s/crash.mp3',thud:'s/thud.mp3',zoom:'s/zoom.mp3',ouch:'s/o_ouch.mp3',ohno:'s/o_ohno.mp3',fallv:'s/o_fall.mp3'};
 async function loadSounds(){if(!ac()||loadSounds.busy)return;loadSounds.busy=true;await Promise.all(Object.entries(SNDS).map(async([k,u])=>{try{const b=await (await fetch(u)).arrayBuffer();BUF[k]=await new Promise((ok,no)=>{const r=AC.decodeAudioData(b,ok,no);if(r&&r.then)r.then(ok,no);});}catch(e){}}));loadSounds.busy=false;}
 ['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!AC||AC.state!=='running'||!SIL||SIL.paused)unlockAudio();if(AC&&!Object.keys(BUF).length&&!loadSounds.busy)loadSounds();},{passive:true}));
 /* soft chain squeak, synthesized (the recorded creak was pure crackle) */
 function squeak(v,side){if(!sndOn||!ac())return;const t=AC.currentTime,o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='triangle';const f0=side>0?820:700;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*1.18,t+.12);o.frequency.linearRampToValueAtTime(f0*1.05,t+.26);
   f.type='bandpass';f.frequency.value=1100;f.Q.value=2.5;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(f);f.connect(g);g.connect(MG);o.start(t);o.stop(t+.32);}
+function chirp(){if(!sndOn||!ac())return;const t=AC.currentTime,n=2+(Math.random()*3|0),f0=rnd(2600,4200);for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),st=t+i*rnd(.09,.14);o.type='sine';o.frequency.setValueAtTime(f0*rnd(.95,1.05),st);o.frequency.exponentialRampToValueAtTime(f0*rnd(1.15,1.4),st+.06);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.018,st+.012);g.gain.exponentialRampToValueAtTime(.0001,st+.08);o.connect(g);g.connect(MG);o.start(st);o.stop(st+.1);}}
 function playS(k,v=1,rate=1){if(!sndOn||!ac()||!BUF[k])return null;const s=AC.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=v;s.connect(g);g.connect(MG);s.start();return {s,g};}
-let ambN=null;function startAmb(){if(!AC||ambN||!BUF.amb)return;const s=AC.createBufferSource();s.buffer=BUF.amb;s.loop=true;const g=AC.createGain();g.gain.value=.22;s.connect(g);g.connect(MG);s.start();ambN={s,g};}
+let ambN=null;function startAmb(){return;/* recorded park bed removed: it crackled */if(!AC||ambN||!BUF.amb)return;const s=AC.createBufferSource();s.buffer=BUF.amb;s.loop=true;const g=AC.createGain();g.gain.value=.22;s.connect(g);g.connect(MG);s.start();ambN={s,g};}
 let voiceT=0;function say(k,txt,s=2.2){bubble(ME,txt,s);if(voiceT<=0&&BUF[k]){playS(k,1);voiceT=2;}}
 /* ================= bubbles ================= */
-const TAGS=new Map();function bubble(P,txt,s=2.2,dog=false){let t=TAGS.get(P);if(!t){t={el:document.createElement('div'),T:0};t.el.className='bub'+(dog?' dog':'');document.body.appendChild(t.el);TAGS.set(P,t);}t.el.textContent=txt;t.T=s;if(window.__capLog)window.__capLog.push([G.frame,dog?'dog':'me',txt]);}
-const _sp=V();function bubblesUpdate(dt){TAGS.forEach((t,P)=>{t.T-=dt;if(t.T<=0||mode!=='play'){t.el.style.display='none';return;}const p=P===DOGT?dogHead(_sp):(P.B&&P.B.Head?wp(P.B.Head,_sp):_sp.set(0,1.8,0));p.y+=P===DOGT?.22:.3;p.project(cam);t.el.style.display=p.z<1?'block':'none';t.el.style.left=((p.x*.5+.5)*innerWidth)+'px';t.el.style.top=((-p.y*.5+.5)*innerHeight)+'px';});}
+const TAGS=new Map();function bubble(P,txt,s=2.2,dog=false){if(NET.on&&(P===ME||P===DOGT))netSend({t:'say',w:P===ME?'me':'dog',x:txt,s});let t=TAGS.get(P);if(!t){t={el:document.createElement('div'),T:0};t.el.className='bub'+(dog?' dog':'');document.body.appendChild(t.el);TAGS.set(P,t);}t.el.textContent=txt;t.T=s;if(window.__capLog)window.__capLog.push([G.frame,dog?'dog':'me',txt]);}
+const _sp=V();function bubblesUpdate(dt){TAGS.forEach((t,P)=>{t.T-=dt;if(t.T<=0||mode!=='play'){t.el.style.display='none';return;}const p=P===RDOGT?rdogHead(_sp):P===DOGT?dogHead(_sp):(P.B&&P.B.Head?wp(P.B.Head,_sp):_sp.set(0,1.8,0));p.y+=(P===DOGT||P===RDOGT)?.22:.3;p.project(cam);t.el.style.display=p.z<1?'block':'none';t.el.style.left=((p.x*.5+.5)*innerWidth)+'px';t.el.style.top=((-p.y*.5+.5)*innerHeight)+'px';});}
 const DOGT={};function dogHead(o=V()){if(!DOG)return o.set(PIV.x,.8,0);if(G.fly){DOG.wrap.updateMatrixWorld(true);return o.set(0,BREEDS[BREED].h*.82,0).applyMatrix4(DOG.wrap.matrixWorld);}return o.set(0,SEAT_Y+.035+BREEDS[BREED].h*.82,0).applyMatrix4(SW.matrixWorld);}
 function popAt(p,txt){const s=p.clone().project(cam);if(s.z>1)return;const e=document.createElement('div');e.className='pop';e.textContent=txt;e.style.left=((s.x*.5+.5)*innerWidth)+'px';e.style.top=((-s.y*.5+.5)*innerHeight)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1100);}
 /* ================= state ================= */
@@ -205,7 +213,7 @@ function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const 
   G.pushes++;REC.pushes=(REC.pushes||0)+1;
   if(G.om<-.45){// still coming toward us: bonk
     G.om*=.35;G.bonkT=.5;G.streak=0;popAt(dogHead(),'쿵!');note('bonk');if(Math.random()<.6)say('bonk','앗 미안!',1.6);G.mood=Math.max(0,G.mood-.12);return;}
-  const q=1-clamp(Math.abs(G.om)/1.6,0,1);const good=q>.72&&r>-.15;G.om+=1.15*(.45+.55*q);
+  netEv('push');const q=1-clamp(Math.abs(G.om)/1.6,0,1);const good=q>.72&&r>-.15;G.om+=1.15*(.45+.55*q);
   if(good){G.good++;G.streak++;G.bestStreak=Math.max(G.bestStreak,G.streak);popAt(dogHead(),pick(['딱!','좋아!','슝~']));if(G.good===1)note('nice');if(G.streak===10)note('streak10');}else{G.streak=0;}
   if(G.pushes===1){note('push1');say('go','자~ 간다!',1.8);}
   if(G.asleep){G.asleep=false;bubble(DOGT,'!?',1.2,true);}
@@ -215,7 +223,7 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
   if(G.fall&&G.fall.t>.45&&G.fall.t<2.6&&!G.fall.hit){const seatBack=PIV.z+Math.sin(G.th)*LEN-.25;const bodyFront=ME.pos.z+Math.sin(G.fall.pitch)*1.1;if(seatBack<bodyFront+.1&&G.om<0&&Math.cos(G.th)*LEN>1.2){crash();}}
   if(!G.fly&&DOG&&amp()>FLY&&G.th>.5&&G.om>0)launch();
   SW.rotation.x=G.th;SW.updateMatrixWorld(true);
-  SW2.rotation.x=Math.sin(G.time*1.9)*.035+G.th*.04;
+  if(!RM.on){SW2.rotation.x=Math.sin(G.time*1.9)*.035+G.th*.04;SW2.updateMatrixWorld(true);}
   const A=amp(),H=heightCm();if(H>G.maxH)G.maxH=H;if(H>=50&&!G.h50){G.h50=1;note('h50');}if(H>=100&&!G.h100){G.h100=1;note('h100');}
   // creak at each end, whoosh at the bottom when fast
   const side=Math.sign(G.om);if(side!==G.lastSide&&A>.3&&Math.random()<.4)squeak(clamp(A*.05,.015,.05),side);G.lastSide=side;
@@ -223,7 +231,7 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
   // the dog's feelings
   const fun=ss(.12,.55,A),fear=ss(SCARE-.06,SCARE+.12,A);G.mood=lerp(G.mood,clamp(.35+fun*.65-fear*.9,0,1),dt*.6);G.scared=lerp(G.scared,fear,dt*2);
   if(fear>.5&&!G.sN){G.sN=1;note('scared');playS('whine',.8);bubble(DOGT,'낑…',1.6,true);setTimeout(()=>say('scared','무서워? 살살 할게~',2.2),700);}if(A<SCARE-.15)G.sN=0;
-  if(fun>.75&&fear<.2&&G.time-(G.barkT||0)>9&&Math.random()<dt*.35){G.barkT=G.time;playS('bark',.8,rnd(.95,1.08));bubble(DOGT,'멍!',1.2,true);note('bark');if(Math.random()<.5)setTimeout(()=>say(Math.random()<.5?'fun':'high',Math.random()<.5?'재밌어?':'우와~ 높다 높다!',2),900);}
+  if(fun>.75&&fear<.2&&G.time-(G.barkT||0)>9&&Math.random()<dt*.35){G.barkT=G.time;playS('bark',.8,rnd(.95,1.08));netEv('bark');bubble(DOGT,'멍!',1.2,true);note('bark');if(Math.random()<.5)setTimeout(()=>say(Math.random()<.5?'fun':'high',Math.random()<.5?'재밌어?':'우와~ 높다 높다!',2),900);}
   if(A>.62&&!G.eN){G.eN=1;note('ears');}
   if(A>.06&&A<.32&&!G.asleep){G.gentleT+=dt;if(G.gentleT>38){G.asleep=true;note('sleepy');bubble(DOGT,'zZ',3,true);setTimeout(()=>say('sleepy','아이고… 졸려?',2),1200);}}else if(A>=.32||A<=.06)G.gentleT=0;
   if(G.asleep&&Math.random()<dt*.3)bubble(DOGT,'zZ',2,true);
@@ -234,7 +242,7 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
   U.ear.value=clamp(G.om*.12+(G.scared*-.6),-.5,.5)*(BREED==='pom'?.4:1);U.pant.value=Math.sin(G.time*(G.asleep?2:11))*(G.asleep?.4:fun);}
 
 /* ================= slapstick: owner trips, dog flies ================= */
-function startFall(){G.fall={t:0,pitch:0,hit:false,z0:ME.pos.z};G.streak=0;note('trip');playS('fallv',1);bubble(ME,'어어… 어어어!',1.6);}
+function startFall(){netEv('fall');G.fall={t:0,pitch:0,hit:false,z0:ME.pos.z};G.streak=0;note('trip');playS('fallv',1);bubble(ME,'어어… 어어어!',1.6);}
 function fallUpdate(dt){const F=G.fall;F.t+=dt;const t=F.t;
   // lunge, stumble, face-plant, lie there, get up
   F.pitch=t<.35?ss(0,.35,t)*.22:t<.85?.22+ss(.35,.85,t)*1.28:t<2.6?1.5:t<3.4?1.5*(1-ss(2.6,3.4,t)):0;
@@ -244,10 +252,10 @@ function fallUpdate(dt){const F=G.fall;F.t+=dt;const t=F.t;
   if(t>.8&&!F.thud){F.thud=1;G.shake=.35;playS('thud',.9,.8);popAt(wp(ME.B.Head||ME.root),'철퍼덕!');}
   if(t>2.3&&!F.say){F.say=1;say('ouch','아야야…',1.6);}
   if(t>3.5){ME.root.rotation.x=0;G.fall=null;}}
-function crash(){const F=G.fall;F.hit=true;G.om=Math.abs(G.om)*.35+.4;G.shake=.9;playS('crash',1);note('crash');G.mood=Math.max(0,G.mood-.2);
+function crash(){netEv('crash');const F=G.fall;F.hit=true;G.om=Math.abs(G.om)*.35+.4;G.shake=.9;playS('crash',1);note('crash');G.mood=Math.max(0,G.mood-.2);
   popAt(dogHead().add(V(0,.2,0)),'쿠당탕탕!!');bubble(DOGT,'깨갱?!',1.6,true);setTimeout(()=>popAt(wp(ME.B.Head||ME.root).add(V(0,.25,0)),'💫'),300);F.t=Math.max(F.t,1.6);}
 const STARS=[];
-function launch(){const w=DOG.wrap;SW.updateMatrixWorld(true);const m=w.matrixWorld.clone();SW.remove(w);S.add(w);m.decompose(w.position,w.quaternion,w.scale);
+function launch(){netEv('fly');const w=DOG.wrap;SW.updateMatrixWorld(true);const m=w.matrixWorld.clone();SW.remove(w);S.add(w);m.decompose(w.position,w.quaternion,w.scale);
   const v=V(0,Math.sin(G.th),Math.cos(G.th)).multiplyScalar(LEN*G.om).add(V(rnd(-.4,.4),1.6,0));if(v.length()>5.2)v.multiplyScalar(5.2/v.length());G.fly={t:0,v,spin:V(rnd(4,7),rnd(-3,3),rnd(-2,2)),b:0,landed:false,dazeT:0};
   playS('zoom',1);playS('whine',.7,1.2);note('fly');bubble(DOGT,'끼야아아!!',1.8,true);setTimeout(()=>say('ohno','안 돼! 괜찮아?!',2.2),600);G.shake=.4;}
 function flyUpdate(dt){const F=G.fly;if(!F||!DOG)return;F.t+=dt;const w=DOG.wrap;
@@ -270,7 +278,7 @@ function meUpdate(dt){if(!ME)return;G.pushT+=dt;const tz=pusherZ();if(!G.fall)ME
   if(ME.B.Spine1){const lean=near*.12+pw*.18;rotWorld(ME.B.Spine1,qAxis(V(1,0,0),lean));}
   if(ME.B.Head){const d=dogHead().sub(wp(ME.B.Head));const pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));rotWorld(ME.B.Head,qAxis(V(1,0,0),-clamp(pitch,-.6,.3)*.7));}}
 /* ================= camera ================= */
-const camP=V(),camL=V();const CAMS=[{n:'정면',p:V(-.5,.62,1.85),l:V(-.55,.9,0),fov:56},{n:'뒤에서',p:V(.15,1.62,-3.6),l:V(-.55,1.0,.4),fov:48},{n:'옆에서',p:V(2.5,1.15,2.1),l:V(-.55,1.0,0),fov:46},{n:'강아지 시점',pov:true,fov:78}];
+const camP=V(),camL=V();const CAMS=[{n:'정면',p:V(-.5,.62,1.85),l:V(-.55,.9,0),fov:56},{n:'뒤에서',p:V(-1.35,1.65,-3.7),l:V(-.2,1.0,.4),fov:50},{n:'옆에서',p:V(2.5,1.15,2.1),l:V(-.55,1.0,0),fov:46},{n:'강아지 시점',pov:true,fov:78}];
 function camUpdate(dt){const C=CAMS[G.camMode];const port=innerWidth<innerHeight;
   if(C.pov){const h=dogHead();const f=V(0,-.1,1).applyQuaternion(SW.getWorldQuaternion(new THREE.Quaternion())).normalize();const p=h.clone().add(V(0,.05,0)).addScaledVector(f,.12);cam.position.copy(p);const look=p.clone().addScaledVector(f,3);look.x+=Math.sin(G.camYaw)*-2.5;look.y+=G.camPitch*3;cam.lookAt(look);camP.copy(p);camL.copy(look);
     if(DOG)DOG.wrap.visible=false;const fv=port?96:C.fov;if(cam.fov!==fv){cam.fov=fv;cam.updateProjectionMatrix();}return;}
@@ -283,7 +291,7 @@ function hudUpdate(){const H=heightCm();const b=BREEDS[BREED];$('info').innerHTM
   $('hgtBar').style.height=clamp(amp()/1.0*100,0,100)+'%';$('mood').textContent=G.asleep?'😴':G.scared>.4?'😨':MOODS[clamp(Math.floor(G.mood*5),0,4)];}
 /* ================= loop ================= */
 let last=performance.now();
-function simStep(dt){G.frame++;G.time+=dt;voiceT-=dt;swingUpdate(dt);flyUpdate(dt);meUpdate(dt);bubblesUpdate(dt);if(G.frame%6===0)hudUpdate();if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
+function simStep(dt){G.frame++;G.time+=dt;voiceT-=dt;swingUpdate(dt);flyUpdate(dt);remoteUpdate(dt);netTick(dt);if(Math.random()<dt*.18)chirp();meUpdate(dt);bubblesUpdate(dt);if(G.frame%6===0)hudUpdate();if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
   if(G.time>180&&!G.m3){G.m3=1;note('min3');}if(G.pushes>=2)$('pushHint').style.opacity=0;}
 function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}let dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode==='play'&&!paused){simStep(dt);camUpdate(dt);}
@@ -318,14 +326,64 @@ function showBest(){$('best').textContent=REC.pushes?`지금까지 ${REC.pushes.
 function go(){mode='play';document.body.dataset.mode='play';$('ovTitle').hidden=true;paused=false;Object.assign(G,{th:-.05,om:0,pushes:0,good:0,streak:0,bestStreak:0,maxH:0,time:0,pushT:9,mood:.5,scared:0,gentleT:0,asleep:false,photos:[],h50:0,h100:0,m3:0,eN:0,sN:0,fall:null,shake:0});if(G.fly)landReset();G.fly=null;
   note(BREED);unlockAudio();startAmb();if(ambN)ambN.g.gain.value=.22;ME.pos.z=pusherZ();camP.copy(CAMS[G.camMode].p||V());camL.copy(CAMS[G.camMode].l||V());$('pushHint').style.opacity=.9;think(`(${BREEDS[BREED].name}가 그네에 앉아서 나를 쳐다본다)`,3);hudUpdate();}
 $('startBtn').onclick=()=>{unlockAudio();if(!Object.keys(BUF).length)loadSounds();go();};
+
+/* ================= 2 players: a friend on the next swing (MQTT relay, each pushes their own) ================= */
+const RM={on:false,P:null,dog:null,breed:null,th:0,om:0,tth:0,tom:0,last:0,pz:-1.1,fp:0,fly:null,pushT:9,name:'친구'};const RDOGT={};
+function rdogHead(o=V()){if(!RM.dog)return o.set(PIV2.x,.8,0);RM.dog.updateMatrixWorld(true);return o.set(0,BREEDS[RM.breed].h*.82,0).applyMatrix4(RM.dog.matrixWorld);}
+async function setRemoteDog(k){if(RM.breed===k&&RM.dog)return;const d=await loadDog(k);if(RM.dog&&RM.dog.parent)RM.dog.parent.remove(RM.dog);RM.dog=d.wrap.clone(true);RM.breed=k;RM.dog.position.set(0,SEAT_Y+.035+(BREEDS[k].lift||0),-.02);SW2.add(RM.dog);}
+function remoteShow(on){RM.on=on;if(RM.P)RM.P.root.visible=on;if(RM.dog)RM.dog.visible=on;}
+function remoteUpdate(dt){if(!RM.on)return;if(performance.now()-RM.last>9000){remoteShow(false);toast('친구가 그네에서 내렸어요');return;}
+  RM.tth+=RM.tom*dt;RM.th=lerp(RM.th,RM.tth,Math.min(1,dt*10));SW2.rotation.x=RM.th;SW2.updateMatrixWorld(true);RM.pushT+=dt;
+  if(RM.fly&&RM.dog){if(RM.dog.parent!==S){S.add(RM.dog);}RM.dog.position.lerp(V(RM.fly[0],RM.fly[1],RM.fly[2]),Math.min(1,dt*12));RM.dog.quaternion.slerp(new THREE.Quaternion(RM.fly[3],RM.fly[4],RM.fly[5],RM.fly[6]),Math.min(1,dt*12));}
+  else if(RM.dog&&RM.dog.parent!==SW2){SW2.add(RM.dog);RM.dog.quaternion.identity();RM.dog.position.set(0,SEAT_Y+.035+(BREEDS[RM.breed].lift||0),-.02);}
+  const P=RM.P;if(!P)return;P.pos.set(PIV2.x+.02,0,lerp(P.pos.z,RM.pz,Math.min(1,dt*4)));P.mixer.update(dt);P.root.position.copy(P.pos);P.root.rotation.set(RM.fp,0,0);P.root.updateMatrixWorld(true);if(RM.fp>.05)return;
+  const seatZ=PIV2.z+Math.sin(RM.th)*LEN-.25,r=seatZ-(P.pos.z+.42);const pw=RM.pushT<.35?Math.sin(RM.pushT/.35*Math.PI):0;const near=clamp(1-(r-.05)/.45,0,1);const sb=V(0,SEAT_Y+.2,-.24).applyMatrix4(SW2.matrixWorld);
+  [['R',-.15],['L',.15]].forEach(([sd,ox])=>{const ua=P.B[sd+'_UpperArm'];if(!ua)return;const sh=wp(ua);const T=sh.clone().add(V(ox*.6,-.32,.22)).lerp(sb.clone().add(V(ox,0,0)),clamp(near*.85+pw,0,1));ik2(ua,P.B[sd+'_Forearm'],P.B[sd+'_Hand'],T,sh.clone().add(V(ox*3,-.6,-.2)));});
+  if(P.B.Spine1)rotWorld(P.B.Spine1,qAxis(V(1,0,0),near*.12+pw*.18));}
+const NET={on:false,mq:null,base:'',cid:Math.random().toString(36).slice(2,10),code:'',t:0};
+const BROKERS=['wss://public:public@public.cloud.shiftr.io','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];const ROOT='aizz-swing/v1/';
+function loadMq(){return window.mqtt?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=res;sc.onerror=()=>rej(new Error('네트워크 모듈을 못 불러왔어요'));document.head.appendChild(sc);});}
+function mqConnect(i){return new Promise((res,rej)=>{let done=false,c;try{c=mqtt.connect(BROKERS[i],{clientId:'aizzsw_'+Math.random().toString(36).slice(2,10),clean:true,connectTimeout:4500,reconnectPeriod:1500,keepalive:20});}catch(e){rej(e);return;}
+  const fin=(ok,v)=>{if(done)return;done=true;if(ok)res(c);else{try{c.end(true);}catch(x){}rej(v);}};c.on('connect',()=>fin(true));c.on('error',e=>fin(false,e));setTimeout(()=>fin(false,new Error('timeout')),5000);});}
+function code4(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:4},()=>c[Math.random()*c.length|0]).join('');}
+function netSend(o){if(NET.mq&&NET.mq.connected)try{NET.mq.publish(NET.base,JSON.stringify({...o,cid:NET.cid}));}catch(e){}}
+function netEv(k){if(NET.on)netSend({t:'e',k});}
+function myState(){const o={t:'s',b:BREED,th:+G.th.toFixed(3),om:+G.om.toFixed(3),pz:+ME.pos.z.toFixed(3),fp:+(ME.root.rotation.x||0).toFixed(3),pl:mode==='play'?1:0};
+  if(G.fly&&DOG){const w=DOG.wrap;o.fy=[w.position.x-PIV.x+PIV2.x,w.position.y,w.position.z,w.quaternion.x,w.quaternion.y,w.quaternion.z,w.quaternion.w].map(v=>+v.toFixed(3));}return o;}
+function netTick(dt){if(!NET.on)return;NET.t-=dt;if(NET.t<=0){NET.t=.1;netSend(myState());}}
+function onNet(d){if(!d||d.cid===NET.cid)return;RM.last=performance.now();
+  if(d.t==='s'){if(!RM.on&&d.pl){remoteShow(true);if(mode==='play'){toast('👫 친구가 옆 그네에 왔어요!');}}if(d.b&&d.b!==RM.breed)setRemoteDog(d.b).then(()=>remoteShow(RM.on));RM.tth=d.th;RM.tom=d.om;if(Math.abs(RM.th-d.th)>.6)RM.th=d.th;RM.pz=d.pz;RM.fp=d.fp;RM.fly=d.fy||null;if(!d.pl&&RM.on)remoteShow(false);}
+  else if(d.t==='e'&&RM.on){if(d.k==='push')RM.pushT=0;else if(d.k==='crash'){playS('crash',.6);G.shake=.3;}else if(d.k==='fly'){playS('zoom',.6);}else if(d.k==='bark')playS('bark',.5);else if(d.k==='fall')playS('fallv',.6);}
+  else if(d.t==='say'&&RM.on){bubble(d.w==='me'?RM.P:RDOGT,String(d.x).slice(0,30),Math.min(4,+d.s||2),d.w==='dog');}
+  else if(d.t==='bye'){remoteShow(false);toast('친구가 그네에서 내렸어요');}}
+function nErr(t){$('nErr').textContent=t||'';}
+async function netConnect(code,needPeer){await loadMq();const base=ROOT+code;
+  for(let i=0;i<BROKERS.length;i++){$('nStat').textContent=`${needPeer?'방 찾는 중':'서버 연결 중'}… (${i+1}/${BROKERS.length})`;let c;try{c=await mqConnect(i);}catch(e){continue;}
+    if(!needPeer){return {c,base};}
+    const ok=await new Promise(res=>{let got=false;c.subscribe(base);c.on('message',(t,buf)=>{let d;try{d=JSON.parse(buf.toString());}catch(e){return;}if(d.cid!==NET.cid&&!got){got=true;res(true);}});setTimeout(()=>{if(!got){got=true;res(false);}},4500);});
+    if(ok){c.removeAllListeners('message');return {c,base};}try{c.end(true);}catch(e){}}
+  return null;}
+function netStart(c,base,code){Object.assign(NET,{on:true,mq:c,base,code});c.subscribe(base);c.on('message',(t,buf)=>{let d;try{d=JSON.parse(buf.toString());}catch(e){return;}onNet(d);});
+  clearInterval(NET.ping);NET.ping=setInterval(()=>{if(mode!=='play')netSend({t:'s',b:BREED,th:0,om:0,pz:-1.1,fp:0,pl:0});},1500);}
+function netLeave(){if(!NET.on)return;netSend({t:'bye'});clearInterval(NET.ping);const m=NET.mq;setTimeout(()=>{try{m&&m.end(true);}catch(e){}},300);Object.assign(NET,{on:false,mq:null});remoteShow(false);}
+$('duoBtn').onclick=()=>{nErr('');$('nStat').textContent='';$('nStart').hidden=NET.on;$('nRoom').hidden=!NET.on;if(NET.on)$('roomCode').textContent=NET.code;$('ovNet').hidden=false;};
+$('nClose').onclick=()=>$('ovNet').hidden=true;
+$('mkRoom').onclick=async()=>{nErr('');$('nStart').hidden=true;const code=code4();let r=null;try{r=await netConnect(code,false);}catch(e){}$('nStat').textContent='';
+  if(!r){$('nStart').hidden=false;nErr('서버에 연결하지 못했어요. 와이파이↔데이터를 바꾸거나, 카톡/인스타 안이면 크롬·사파리로 열어 다시 해보세요.');return;}netStart(r.c,r.base,code);$('roomCode').textContent=code;$('nRoom').hidden=false;};
+$('joinBtn').onclick=async()=>{nErr('');const code=($('codeIn').value||'').trim().toUpperCase();if(code.length!==4){nErr('방 코드 4글자를 입력하세요');return;}$('joinBtn').disabled=true;let r=null;try{r=await netConnect(code,true);}catch(e){}$('joinBtn').disabled=false;$('nStat').textContent='';
+  if(!r){nErr('그런 방이 없어요. 친구가 방을 열어뒀는지 확인해 주세요.');return;}netStart(r.c,r.base,code);$('ovNet').hidden=true;unlockAudio();if(!Object.keys(BUF).length)loadSounds();go();};
+$('nGo').onclick=()=>{$('ovNet').hidden=true;unlockAudio();if(!Object.keys(BUF).length)loadSounds();go();think('(친구를 기다리는 중… 코드: '+NET.code+')',4);};
+$('copyLink').onclick=()=>{const u=location.origin+location.pathname+'?room='+NET.code;const done=()=>{$('copyLink').textContent='복사됨!';setTimeout(()=>$('copyLink').textContent='초대 링크 복사',1500);};try{navigator.clipboard.writeText(u).then(done,()=>prompt('초대 링크',u));}catch(e){prompt('초대 링크',u);}};
+addEventListener('pagehide',netLeave);
 /* ================= boot ================= */
 (async()=>{const bar=p=>{$('loadBar').style.width=p+'%';};
   try{bar(10);await loadPark();bar(40);
-    for(const n of ['f_idle_neutral_01','f_idle_breathe_01'])CLIP[n]=buildClip(await (await fetch('a/'+n+'.json')).json());bar(55);
+    for(const n of ['f_idle_neutral_01','f_idle_breathe_01','m_idle_breathe_01'])CLIP[n]=buildClip(await (await fetch('a/'+n+'.json')).json());bar(55);
     const j=await (await fetch('m/Female_Adult_01.fbx.json')).json();const o=FBXL.parse(Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer,'');prep('Female_Adult_01',o);ME=mkP(o);ME.pos.set(PIV.x,0,-1.1);play(ME,'f_idle_breathe_01',{fade:0});bar(75);
-    await loadDog('frenchie');setDog('frenchie');bar(100);$('startBtn').disabled=false;$('loadTxt').textContent='두부가 그네에 앉았다.';showBest();
+    try{const j2=await (await fetch('m/Male_Adult_02.fbx.json')).json();const o2=FBXL.parse(Uint8Array.from(atob(j2.b64),c=>c.charCodeAt(0)).buffer,'');prep('Male_Adult_02',o2);RM.P=mkP(o2);RM.P.pos.set(PIV2.x+.02,0,-1.1);play(RM.P,'m_idle_breathe_01',{fade:0});RM.P.root.visible=false;}catch(e){console.warn(e);}
+    await loadDog('frenchie');setDog('frenchie');bar(100);$('startBtn').disabled=false;$('duoBtn').disabled=false;{const rq=new URLSearchParams(location.search).get('room');if(rq){$('duoBtn').click();$('codeIn').value=rq.toUpperCase().slice(0,4);}}$('loadTxt').textContent='두부가 그네에 앉았다.';showBest();
     ['corgi','pom'].forEach(k=>loadDog(k).catch(()=>{const b=document.querySelector(`#pickD [data-d="${k}"]`);if(b)b.disabled=true;}));
   }catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
   requestAnimationFrame(loop);
-  window.__g={G,push,cycleCam,endSession,snap,go,setDog,loadDog,sim:(s)=>{for(let i=0;i<s*30;i++){simStep(1/30);camUpdate(1/30);}},U,SW,ME:()=>ME};})();
+  window.__g={RM,onNet,NET,setRemoteDog,remoteShow,G,push,cycleCam,endSession,snap,go,setDog,loadDog,sim:(s)=>{for(let i=0;i<s*30;i++){simStep(1/30);camUpdate(1/30);}},U,SW,ME:()=>ME};})();
 </script></body></html>
