@@ -106,6 +106,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import * as RB from '../common/rb.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -545,13 +546,13 @@ const ANIM={m:{idle:'m_idle_neutral_01',walk:'m_walk_neutral_01',run:'m_run_fast
   f:{idle:'f_idle_neutral_01',walk:'f_walk_neutral_01',run:'f_run_fast_01',look:'f_idle_look_around_01',carry:'f_hold_bag_idle_01'}};
 const CLIP={},CLIPF={};
 function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:Array.from({length:t.v.length/(t.q?4:3)},(_,i)=>+(i/j.fps).toFixed(3));return t.q?new THREE.QuaternionKeyframeTrack(t.n,times,t.v):new THREE.VectorKeyframeTrack(t.n,times,t.v);});return new THREE.AnimationClip(j.name,j.d,tracks);}
-async function loadClips(){const names=[...new Set([...Object.values(ANIM.m),...Object.values(ANIM.f)])];await Promise.all(names.map(async n=>{CLIP[n]=buildClip(await (await fetch('a/'+n+'.json')).json());}));
+async function loadClips(){const names=[...new Set([...Object.values(ANIM.m),...Object.values(ANIM.f)])];await Promise.all(names.map(async n=>{CLIP[n]=buildClip(await (await fetch(RB.anim(n))).json());}));
   const py=c=>{const t=c&&c.tracks.find(t=>t.name==='Bip01.position');return t?t.values[1]:0;};WD.fk=(py(CLIP.f_idle_neutral_01)/py(CLIP.m_idle_neutral_01))||.93;}
 function clipFor(g,key){if(g==='f'&&ANIM.f[key])return CLIP[ANIM.f[key]];const n=ANIM.m[key];if(g==='m')return CLIP[n];if(CLIPF[n])return CLIPF[n];const c=CLIP[n].clone();c.tracks.forEach(t=>{if(t.name==='Bip01.position'){t.values=t.values.slice();for(let i=1;i<t.values.length;i+=3)t.values[i]*=WD.fk;}});return CLIPF[n]=c;}
-async function loadPerson(name,code,g){const j=await (await fetch('m/'+name+'.fbx.json')).json();const o=FBXL.parse(Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer,'');o.scale.setScalar(.01);
+async function loadPerson(name,code,g){const o=await RB.loadPerson(name);o.scale.setScalar(.01);
   const T=(u,lin)=>{const t=TL.load(u);if(!lin)t.colorSpace=THREE.SRGBColorSpace;return t;};
   o.traverse(c=>{if(!c.isMesh)return;c.frustumCulled=false;c.castShadow=true;c.material=(Array.isArray(c.material)?c.material:[c.material]).map(m=>{const k=(m.name.match(/(body|head|opacity)/i)||[])[1];const nm=std({roughness:.78});if(k)nm.userData.k=k.toLowerCase();
-    if(k==='opacity'){nm.map=T('m/'+code+'_opacity_color.png');nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=T('m/'+code+'_'+k.toLowerCase()+'_color.jpg');nm.normalMap=T('m/'+code+'_'+k.toLowerCase()+'_normal.jpg',1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});
+    if(k==='opacity'){nm.map=T(RB.tex(code,'opacity','color'));nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=T(RB.tex(code,k.toLowerCase(),'color'));nm.normalMap=T(RB.tex(code,k.toLowerCase(),'normal'),1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});
   const root=new THREE.Group();root.add(o);const P={name,code,g,root,o,mixer:new THREE.AnimationMixer(o),acts:{},cur:null,key:'',pos:V(),yaw:0,vel:0,once:null,line:'',lineT:0};
   P.bone=n=>o.getObjectByName(n);P.B={};o.traverse(b=>{if(b.isBone)P.B[b.name]=b;});return P;}
 function play(P,key,{fade=.25,ts=1,once=false,from=0}={}){const clip=clipFor(P.g,key);if(!clip)return;let a=P.acts[key];if(!a){a=P.mixer.clipAction(clip);P.acts[key]=a;}if(P.cur===a&&!once){a.timeScale=ts;return;}
@@ -581,7 +582,7 @@ function outfitTex(P,key){const spec=OUT[key];if(!spec)return Promise.resolve(nu
     const sm=document.createElement('canvas');sm.width=sm.height=48;sm.getContext('2d').drawImage(img,0,0,48,48);const bl=document.createElement('canvas');bl.width=W;bl.height=H;const blg=bl.getContext('2d');blg.imageSmoothingEnabled=true;blg.drawImage(sm,0,0,W,H);const blur=blg.getImageData(0,0,W,H).data;
     const cls=uvMask(P,spec,W),CT=hexRGB(spec.top),CB=hexRGB(spec.bot);
     for(let i=0,p=0;i<W*H;i++,p+=4){const c0=cls[i];if(!c0)continue;const C=c0===1?CT:CB;const lum=(d[p]*.3+d[p+1]*.59+d[p+2]*.11)/255,bL=(blur[p]*.3+blur[p+1]*.59+blur[p+2]*.11)/255;const k=clamp(1+(lum-bL)*1.2,.8,1.1)*(.97+Math.random()*.04);d[p]=Math.min(255,C[0]*k);d[p+1]=Math.min(255,C[1]*k);d[p+2]=Math.min(255,C[2]*k);}
-    g.putImageData(base,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;res(tx);};img.src='m/'+P.code+'_body_color.jpg';});}
+    g.putImageData(base,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;res(tx);};img.src=RB.tex(P.code,'body','color');});}
 async function applyOutfit(P,key){let tx=null;try{tx=await outfitTex(P,key);}catch(e){return;}if(!P.uid)P.uid=++UID;
   P.o.traverse(m=>{if(!m.isMesh)return;const isA=Array.isArray(m.material);const arr=isA?m.material.slice():[m.material];let ch=false;
     arr.forEach((mt,i)=>{if(!mt.userData||mt.userData.k!=='body')return;if(mt.userData.uid!==P.uid){const c=mt.clone();c.userData={k:'body',uid:P.uid};ORIG.set(c,ORIG.get(mt)||mt.map);arr[i]=c;ch=true;mt=c;}mt.map=tx||ORIG.get(mt);mt.needsUpdate=true;});

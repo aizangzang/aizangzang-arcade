@@ -80,6 +80,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import * as RB from '../common/rb.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -247,15 +248,15 @@ const CLIP={},CLIPF={},CLIPC={};let FK=.93,CK=.68;
 function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:Array.from({length:t.v.length/(t.q?4:3)},(_,i)=>+(i/j.fps).toFixed(3));return t.q?new THREE.QuaternionKeyframeTrack(t.n,times,t.v):new THREE.VectorKeyframeTrack(t.n,times,t.v);});return new THREE.AnimationClip(j.name,j.d,tracks);}
 const MODELS={};let loaded=0,total=0;function prog(){loaded++;const p=Math.round(loaded/total*100);$('loadBar').style.width=p+'%';$('loadTxt').textContent='행인들 퇴근 준비 중… '+p+'%';}
 async function loadAll(){const names=[...new Set([...Object.values(ANIM.m),...Object.values(ANIM.f)])];total=names.length+Object.keys(CODES).length+1;
-  await Promise.all(names.map(async n=>{CLIP[n]=buildClip(await (await fetch('a/'+n+'.json')).json());prog();}));
+  await Promise.all(names.map(async n=>{CLIP[n]=buildClip(await (await fetch(RB.anim(n))).json());prog();}));
   const py=c=>{const t=c&&c.tracks.find(t=>t.name==='Bip01.position');return t?t.values[1]:0;};FK=(py(CLIP.f_idle_neutral_01)/py(CLIP.m_idle_neutral_01))||.93;
-  await Promise.all(Object.keys(CODES).map(async n=>{const j=await (await fetch('m/'+n+'.fbx.json')).json();const o=FBXL.parse(Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer,'');prep(n,o);MODELS[n]=o;prog();}));
+  await Promise.all(Object.keys(CODES).map(async n=>{const o=await RB.loadPerson(n);prep(n,o);MODELS[n]=o;prog();}));
   const ch=MODELS.Male_Child_01;const b=ch.getObjectByName('Bip02')||ch.getObjectByName('Bip01');const tr=CLIP.m_idle_neutral_01.tracks.find(t=>t.name==='Bip01.position');if(b&&tr){const a=Math.hypot(tr.values[0],tr.values[1],tr.values[2]),c=b.position.length();if(a>0&&c>0)CK=c/a;}
   await props();prog();}
 const TX={};const tx=(u,lin)=>TX[u]||(TX[u]=(()=>{const t=TL.load(u);if(!lin)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})());
 function prep(n,o){const code=CODES[n];o.scale.setScalar(.01);const L=[];o.traverse(c=>{if(c.isLight)L.push(c);});L.forEach(c=>c.parent.remove(c));
   o.traverse(c=>{if(!c.isMesh)return;c.frustumCulled=false;c.castShadow=true;c.material=(Array.isArray(c.material)?c.material:[c.material]).map(m=>{const k=(m.name.match(/(body|head|opacity)/i)||[])[1];const nm=std({roughness:.72});if(k)nm.userData.k=k.toLowerCase();
-    if(k==='opacity'){nm.map=tx('m/'+code+'_opacity_color.png');nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=tx('m/'+code+'_'+k.toLowerCase()+'_color.jpg');nm.normalMap=tx('m/'+code+'_'+k.toLowerCase()+'_normal.jpg',1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});}
+    if(k==='opacity'){nm.map=tx(RB.tex(code,'opacity','color'));nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=tx(RB.tex(code,k.toLowerCase(),'color'));nm.normalMap=tx(RB.tex(code,k.toLowerCase(),'normal'),1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});}
 function clipFor(P,key){const g=P.g;let n=(g==='f'&&ANIM.f[key])?ANIM.f[key]:ANIM.m[key];if(!n)return null;let c=CLIP[n];
   const kf=(g==='f'&&!n.startsWith('f_'))?FK:1;const k=(P.child?CK:1)*kf;const pre=P.pre||'Bip01';if(k===1&&pre==='Bip01')return c;const cache=P.child?CLIPC:CLIPF;const id=n+'|'+k.toFixed(3)+pre;if(cache[id])return cache[id];c=c.clone();c.tracks.forEach(t=>{const isPos=t.name==='Bip01.position';if(pre!=='Bip01')t.name=t.name.replace(/^Bip01/,pre);if(isPos){t.values=t.values.slice();for(let i=0;i<t.values.length;i++)t.values[i]*=k;}});return cache[id]=c;}
 const BN=['Bip01','Bip01_Pelvis','Bip01_Spine','Bip01_Spine1','Bip01_Spine2','Bip01_Neck','Bip01_Head','Bip01_R_Clavicle','Bip01_R_UpperArm','Bip01_R_Forearm','Bip01_R_Hand','Bip01_L_UpperArm','Bip01_L_Forearm','Bip01_L_Hand'];
@@ -296,7 +297,7 @@ function vestify(P){// paint the torso of the clothes texture salvation-red (UV 
       for(const R0 of rg)for(let i=R0.start;i<R0.start+R0.count;i+=3){const t=[idx[i],idx[i+1],idx[i+2]];const full=t.filter(ok).length>=2;if(!full&&t.filter(okP).length<2)continue;mg.fillStyle=mg.strokeStyle=full?'#fff':'#808080';mg.beginPath();t.forEach((v,j)=>{const x=uv.getX(v)*W,y=(1-uv.getY(v))*H;j?mg.lineTo(x,y):mg.moveTo(x,y);});mg.closePath();mg.fill();mg.stroke();}
       const D=g.getImageData(0,0,W,H),M=mg.getImageData(0,0,W,H).data,d=D.data;for(let i=0;i<d.length;i+=4){if(M[i]<60)continue;const L=(d[i]*.3+d[i+1]*.55+d[i+2]*.15)/255;if(M[i]<200){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);if(L<.4||(mx-mn)/(mx+1)>.5||d[i]<d[i+2])continue;}const k=.32+L*1.05;d[i]=Math.min(255,205*k);d[i+1]=Math.min(255,22*k);d[i+2]=Math.min(255,34*k);}
       g.putImageData(D,0,0);const t2=new THREE.CanvasTexture(cv);t2.colorSpace=THREE.SRGBColorSpace;t2.flipY=m0.map.flipY;t2.anisotropy=4;nm.map=t2;nm.needsUpdate=true;};
-    img.src='m/'+CODES[P.name]+'_body_color.jpg';});}
+    img.src=RB.tex(CODES[P.name],'body','color');});}
 const BELL=new THREE.Group();{const brass=std({color:0xd8a840,metalness:1,roughness:.22});const wood=std({color:0x3a2416,roughness:.6});
   const h=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.11,10),wood);h.position.y=.075;BELL.add(h);
   const prof=[[.0,.02],[.012,.02],[.02,.0],[.03,-.03],[.042,-.06],[.05,-.075],[.046,-.078]].map(([r,y])=>new THREE.Vector2(r,y));const b=new THREE.Mesh(new THREE.LatheGeometry(prof,24),brass);b.material.side=THREE.DoubleSide;BELL.add(b);

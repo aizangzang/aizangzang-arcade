@@ -115,6 +115,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import * as RB from '../common/rb.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -171,17 +172,17 @@ const mgr=new THREE.LoadingManager();mgr.setURLModifier(u=>/\.tga$/i.test(u)?tga
 const texCache={};const TX=(u,lin)=>texCache[u]||(texCache[u]=(()=>{const t=TL.load(u);if(!lin)t.colorSpace=THREE.SRGBColorSpace;return t;})());
 function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:(t.v.length/(t.q?4:3)===1?[0]:Array.from({length:t.v.length/(t.q?4:3)},(_,i)=>+(i/j.fps).toFixed(3)));return t.q?new THREE.QuaternionKeyframeTrack(t.n,times,t.v):new THREE.VectorKeyframeTrack(t.n,times,t.v);});return new THREE.AnimationClip(j.name,j.d,tracks);}
 function prep(n,o){const code=CODES[n];o.scale.setScalar(.01);o.traverse(c=>{if(!c.isMesh)return;c.frustumCulled=false;c.castShadow=true;c.material=(Array.isArray(c.material)?c.material:[c.material]).map(m=>{const k=(m.name.match(/(body|head|opacity|equipment)/i)||[])[1];const nm=std({roughness:.78});
-  if(k==='opacity'){nm.map=TX(BASE+'m/'+code+'_opacity_color.png');nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=TX(BASE+'m/'+code+'_'+k.toLowerCase()+'_color.jpg');nm.normalMap=TX(BASE+'m/'+code+'_'+k.toLowerCase()+'_normal.jpg',1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});}
+  if(k==='opacity'){nm.map=TX(RB.tex(code,'opacity','color'));nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=TX(RB.tex(code,k.toLowerCase(),'color'));nm.normalMap=TX(RB.tex(code,k.toLowerCase(),'normal'),1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});}
 function childClips(o){// children share the Bip01 rig; scale the pelvis translation so they don't float
   const b=o.getObjectByName('Bip02')||o.getObjectByName('Bip01');const pre=b&&b.name==='Bip02'?'Bip02':'Bip01';const idle=CLIPS.m_idle_neutral_01;const tr=idle&&idle.tracks.find(t=>t.name==='Bip01.position');let k=.68;
   if(b&&tr){const a=Math.hypot(tr.values[0],tr.values[1],tr.values[2]);const c=b.position.length();if(a>0&&c>0)k=c/a;}window.__childK=k;
   for(const [n,clip] of Object.entries(CLIPS)){const cl=clip.clone();cl.tracks.forEach(t=>{const pos=t.name==='Bip01.position';if(pre!=='Bip01')t.name=t.name.replace(/^Bip01/,pre);if(pos){t.values=t.values.slice();for(let i=0;i<t.values.length;i++)t.values[i]*=k;}});CLIPC[n]=cl;}}
-async function loadModel(n){const j=await (await fetch(BASE+'m/'+n+'.fbx.json')).json();const o=FBX.parse(Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer,BASE+'m/');prep(n,o);if(/Child/.test(n)&&!Object.keys(CLIPC).length)childClips(o);MODELS[n]=o;}
+async function loadModel(n){const o=await RB.loadPerson(n);prep(n,o);if(/Child/.test(n)&&!Object.keys(CLIPC).length)childClips(o);MODELS[n]=o;}
 async function loadFox(){let buf;try{const r=await fetch(BASE+'m/shiba.glb');if(!r.ok)throw 0;buf=await r.arrayBuffer();if(new Uint8Array(buf.slice(0,4))[0]!==0x67)throw 0;}catch(e){const j=await (await fetch(BASE+'m/shiba.json')).json();buf=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer;}
   const gl=await new Promise((res,rej)=>new GLTFLoader().parse(buf,'',res,rej));const sc=gl.scene;sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc,true);const h=(bb.max.y-bb.min.y)||1;window.__dogH=h;sc.scale.setScalar(.46/h);sc.traverse(c=>{if(c.isMesh){c.castShadow=true;c.frustumCulled=false;}});FOX={scene:sc,anims:gl.animations};}
 async function loadAll(){const an=[...new Set(Object.values(ANIMS.m).concat(Object.values(ANIMS.f)))];const first=PLAYER_M;const rest=Object.keys(CODES).filter(n=>!first.includes(n));let done=0;const tot=an.length+first.length;
   const pr=()=>{done++;const p=Math.round(done/tot*100);$('loadBar').style.width=p+'%';$('loadTxt').textContent='이웃 주민 불러오는 중… '+p+'%';};
-  await Promise.all(an.map(n=>fetch(BASE+'a/'+n+'.json').then(r=>r.json()).then(j=>{CLIPS[n]=buildClip(j);pr();})));
+  await Promise.all(an.map(n=>fetch(RB.anim(n)).then(r=>r.json()).then(j=>{CLIPS[n]=buildClip(j);pr();})));
   await Promise.all(first.map(n=>loadModel(n).then(pr)));READY=true;
   (async()=>{try{await loadFox();}catch(e){console.warn('fox',e);}for(const n of rest){try{await loadModel(n);}catch(e){console.warn('model',n,e);}}window.__allLoaded=1;})();}
 const PEOPLE=[];

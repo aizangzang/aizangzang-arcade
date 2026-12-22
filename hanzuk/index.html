@@ -133,6 +133,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import * as RB from '../common/rb.js';
 const $=id=>document.getElementById(id);const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);const std=o=>new THREE.MeshStandardMaterial(o);
 /* ---------- renderer ---------- */
@@ -237,13 +238,13 @@ function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:(t.v.length/
 let loaded=0,total=0;function prog(){loaded++;const p=Math.round(loaded/total*100);$('loadBar').style.width=p+'%';$('loadTxt').textContent='행인 배치 중… '+p+'%';}
 async function loadAll(){const animNames=[...new Set(Object.values(ANIMS.m).concat(Object.values(ANIMS.f)))];const models=Object.keys(CODES);total=animNames.length+models.length+1;
   const cP=fetch('city.json').then(r=>r.json()).then(async j=>{await Promise.all(Object.entries(j).map(([n,b])=>new Promise((res,rej)=>GL.parse(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,'',g=>{KM[n]=g.scene;KMA[n]=g.animations;res();},rej))));prog();});
-  const aP=animNames.map(n=>fetch('a/'+n+'.json').then(r=>r.json()).then(j=>{CLIPS[n]=buildClip(j);prog();}));
-  const mP=models.map(n=>fetch('m/'+n+'.fbx.json').then(r=>r.json()).then(j=>{const bin=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer;const o=FBX.parse(bin,'m/');prepModel(n,o);prog();return [n,o];}));
+  const aP=animNames.map(n=>fetch(RB.anim(n)).then(r=>r.json()).then(j=>{CLIPS[n]=buildClip(j);prog();}));
+  const mP=models.map(n=>RB.loadPerson(n).then(o=>{prepModel(n,o);prog();return [n,o];}));
   await Promise.all(aP.concat([cP]));const ms=await Promise.all(mP);return Object.fromEntries(ms);}
 function prepModel(name,o){const code=CODES[name];o.scale.setScalar(.01);
   o.traverse(c=>{if(!c.isMesh)return;c.frustumCulled=false;c.material=(Array.isArray(c.material)?c.material:[c.material]).map(m=>{const k=(m.name.match(/(body|head|opacity|helmet|equipment|pistol|knife)/i)||[])[1];const nm=std({roughness:.78,metalness:0});
-      if(k==='opacity'){nm.map=TX('m/'+code+'_opacity_color.png');nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}
-      else if(k){nm.map=TX('m/'+code+'_'+k+'_color.jpg');nm.normalMap=TX('m/'+code+'_'+k+'_normal.jpg',1);nm.normalScale.set(.6,.6);}
+      if(k==='opacity'){nm.map=TX(RB.tex(code,'opacity','color'));nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}
+      else if(k){nm.map=TX(RB.tex(code,k,'color'));nm.normalMap=TX(RB.tex(code,k,'normal'),1);nm.normalScale.set(.6,.6);}
       return nm;});if(c.material.length===1)c.material=c.material[0];});}
 
 const CODES={Male_Adult_03:'m004',Male_Adult_13:'m010',Female_Adult_14:'f017',Female_Adult_11:'f011',Business_Female_02:'f015',Male_Adult_09:'m017',Male_Adult_18:'m023',Male_Adult_10:'m024',Business_Male_01:'m005',Business_Male_02:'m008',Business_Male_03:'m020',Business_Female_01:'f014',Business_Female_03:'f016',Female_Adult_12:'f012',Female_Adult_02:'f002',Male_Adult_08:'m014',Male_Adult_02:'m003',Male_Adult_05:'m009',Female_Adult_08:'f008',Female_Adult_01:'f001',Sports_Female_02:'f013',Sports_Male_04:'m026',Male_Adult_17:'m022',Male_Adult_14:'m012',Police_Male_02:'m158',Delivery_Male_01:'m112',Construction_Female_01:'f101',Medical_Female_01:'f152',Chef_Female_01:'f110',Security_Male_01:'m171',Female_Adult_05:'f005',Female_Adult_17:'f006',Male_Adult_04:'m006',Male_Adult_12:'m007',Female_Adult_03:'f003',Male_Adult_06:'m011',Military_Male_01:'sm002',Military_Male_02:'sm024'};
@@ -763,7 +764,7 @@ const GROW=[];function updGrow(dt){for(let i=GROW.length-1;i>=0;i--){const T=GRO
   if(k>=1){T.grow=null;GROW.splice(i,1);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:XI,depthWrite:false}));sp.scale.set(10,2.5,1);const c=V((T.bb.min.x+T.bb.max.x)/2,T.hgt+2,(T.bb.min.z+T.bb.max.z)/2);sp.position.copy(c);S.add(sp);T.sign=sp;}}}
 /* 히어로: 반붙맨 */
 function spawnHero(){if(HERO||mode!=='play')return;const n='Male_Adult_05';const P=makePerson(n,SkeletonUtils.clone(MODELS[n]));PEOPLE.splice(PEOPLE.indexOf(P),1);P.ghost=true;P.isHero=true;P.lives=3;P.alive=true;P.spd=1;
-  const bodyT=TX('m/'+CODES[n]+'_body_color.jpg');P.o.traverse(c=>{if(!c.isMesh)return;const cv=m=>{const k=m.clone();if(m.map===bodyT){k.color=new THREE.Color(0x5a7cff);k.emissive=new THREE.Color(0x0a1a60);}return k;};c.material=Array.isArray(c.material)?c.material.map(cv):cv(c.material);c.userData.orig=c.material;});
+  const bodyT=TX(RB.tex(CODES[n],'body','color'));P.o.traverse(c=>{if(!c.isMesh)return;const cv=m=>{const k=m.clone();if(m.map===bodyT){k.color=new THREE.Color(0x5a7cff);k.emissive=new THREE.Color(0x0a1a60);}return k;};c.material=Array.isArray(c.material)?c.material.map(cv):cv(c.material);c.userData.orig=c.material;});
   const piv=new THREE.Group();piv.position.set(0,1.42,-.17);const cape=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.25),std({color:0xe8242c,side:THREE.DoubleSide,roughness:.6}));cape.position.y=-.62;piv.add(cape);P.root.add(piv);P.cape=piv;
   const em=new THREE.Mesh(new THREE.CircleGeometry(.09,20),new THREE.MeshBasicMaterial({map:ctex(64,64,(g)=>{g.fillStyle='#ffd23a';g.beginPath();g.arc(32,32,31,0,7);g.fill();g.fillStyle='#d01818';g.font='bold 40px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('붙',32,35);})}));em.position.set(0,1.33,.17);P.root.add(em);
   P.pos.copy(aroundPlayer(14));P.pos.y=34;P.state='arrive';P.t=0;act(P,'look',{fade:0});HERO=P;EVS.heroT=0;

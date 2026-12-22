@@ -95,6 +95,7 @@ button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import * as RB from '../common/rb.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -134,7 +135,7 @@ const ANIM={m:{idle:'m_idle_neutral_01',breathe:'m_idle_breathe_01',walk:'m_walk
   f:{idle:'f_idle_neutral_01',breathe:'f_idle_breathe_01',walk:'f_walk_neutral_01',run:'f_run_fast_01',look:'f_idle_look_around_01',phone:'f_cell_phone_textmessage'}};
 const CLIP={},CLIPF={};let FK=.93;
 function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:Array.from({length:t.v.length/(t.q?4:3)},(_,i)=>+(i/j.fps).toFixed(3));return t.q?new THREE.QuaternionKeyframeTrack(t.n,times,t.v):new THREE.VectorKeyframeTrack(t.n,times,t.v);});return new THREE.AnimationClip(j.name,j.d,tracks);}
-async function loadClips(){const names=[...new Set([...Object.values(ANIM.m),...Object.values(ANIM.f)])];await Promise.all(names.map(async n=>{CLIP[n]=buildClip(await (await fetch('a/'+n+'.json')).json());}));const py=c=>{const t=c&&c.tracks.find(t=>t.name==='Bip01.position');return t?t.values[1]:0;};FK=(py(CLIP.f_idle_neutral_01)/py(CLIP.m_idle_neutral_01))||.93;}
+async function loadClips(){const names=[...new Set([...Object.values(ANIM.m),...Object.values(ANIM.f)])];await Promise.all(names.map(async n=>{CLIP[n]=buildClip(await (await fetch(RB.anim(n))).json());}));const py=c=>{const t=c&&c.tracks.find(t=>t.name==='Bip01.position');return t?t.values[1]:0;};FK=(py(CLIP.f_idle_neutral_01)/py(CLIP.m_idle_neutral_01))||.93;}
 function clipFor(g,key){if(g==='f'&&ANIM.f[key])return CLIP[ANIM.f[key]];const n=ANIM.m[key];if(g==='m')return CLIP[n];if(CLIPF[n])return CLIPF[n];const c=CLIP[n].clone();c.tracks.forEach(t=>{if(t.name==='Bip01.position'){t.values=t.values.slice();for(let i=1;i<t.values.length;i+=3)t.values[i]*=FK;}});return CLIPF[n]=c;}
 const BUFF={Bip01_L_UpperArm:4.2,Bip01_R_UpperArm:4.2,Bip01_L_Forearm:2.2,Bip01_R_Forearm:2.2,Bip01_L_Clavicle:3.8,Bip01_R_Clavicle:3.8,Bip01_Spine2:3.3,Bip01_Spine1:1.3,Bip01_Spine:.2,Bip01_Neck:2.8,Bip01_L_Thigh:2.8,Bip01_R_Thigh:2.8,Bip01_L_Calf:1.9,Bip01_R_Calf:1.9,Bip01_Pelvis:.3};
 const FAT={Bip01_Spine:6.5,Bip01_Spine1:5.5,Bip01_Spine2:2.6,Bip01_Pelvis:4.2,Bip01:2.5,Bip01_L_Thigh:2.4,Bip01_R_Thigh:2.4,Bip01_L_UpperArm:1.6,Bip01_R_UpperArm:1.6,Bip01_Neck:2.2,Bip01_L_Calf:.8,Bip01_R_Calf:.8};
@@ -148,10 +149,10 @@ function mkP(code,g,o,mats){const root=new THREE.Group();root.add(o);const P={co
   // Put every bone back to its last animated pose before each mixer step, then remember the new animated pose.
   const bl=Object.values(P.B).filter(Boolean),snap=bl.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));const mu=P.mixer.update.bind(P.mixer);
   P.mixer.update=dt=>{for(let i=0;i<bl.length;i++){bl[i].position.copy(snap[i].p);bl[i].quaternion.copy(snap[i].q);}mu(dt);for(let i=0;i<bl.length;i++){snap[i].p.copy(bl[i].position);snap[i].q.copy(bl[i].quaternion);}return P.mixer;};return P;}
-async function loadPerson(code,{bulk=0,shoes=false,fat=0}={}){const {n,g}=PEOPLE[code];const j=await (await fetch('m/'+n+'.fbx.json')).json();const o=FBXL.parse(Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer,'');o.scale.setScalar(.01);
+async function loadPerson(code,{bulk=0,shoes=false,fat=0}={}){const {n,g}=PEOPLE[code];const o=await RB.loadPerson(n);o.scale.setScalar(.01);
   const Tx=(u,lin)=>{const t=TL.load(u);if(!lin)t.colorSpace=THREE.SRGBColorSpace;return t;};const mats=[];
   o.traverse(c=>{if(!c.isMesh)return;c.frustumCulled=false;c.castShadow=true;c.material=(Array.isArray(c.material)?c.material:[c.material]).map(m=>{const k=(m.name.match(/(body|head|opacity)/i)||[])[1];const nm=std({roughness:.7});if(k)nm.userData.k=k.toLowerCase();
-    if(k==='opacity'){nm.map=Tx('m/'+code+'_opacity_color.png');nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=Tx('m/'+code+'_'+k.toLowerCase()+'_color.jpg');nm.normalMap=Tx('m/'+code+'_'+k.toLowerCase()+'_normal.jpg',1);nm.normalScale.set(.6,.6);mats.push(nm);}return nm;});if(c.material.length===1)c.material=c.material[0];});
+    if(k==='opacity'){nm.map=Tx(RB.tex(code,'opacity','color'));nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=Tx(RB.tex(code,k.toLowerCase(),'color'));nm.normalMap=Tx(RB.tex(code,k.toLowerCase(),'normal'),1);nm.normalScale.set(.6,.6);mats.push(nm);}return nm;});if(c.material.length===1)c.material=c.material[0];});
   if(bulk)buff(o,bulk);if(fat)buff(o,fat,FAT);const P=mkP(code,g,o,mats);
   if(shoes){o.updateMatrixWorld(true);for(const s of ['L','R']){const f=P.B[s+'Foot'],t=P.B[s+'Toe0']||f;const a=f.getWorldPosition(V()),b=t.getWorldPosition(V());const sh=new THREE.Group();const up=new THREE.Mesh(new RoundedBoxGeometry(.11,.08,.29,3,.035),shoeM);up.position.y=.045;const so=new THREE.Mesh(new RoundedBoxGeometry(.115,.03,.3,2,.012),soleM);so.position.y=.012;sh.add(up,so);sh.position.set((a.x+b.x)/2,0,(a.z+b.z)/2+.03);sh.traverse(m=>{if(m.isMesh)m.castShadow=true;});o.add(sh);sh.updateMatrixWorld(true);f.attach(sh);}}
   return P;}
@@ -431,7 +432,7 @@ function outfitTex(P,key){const spec=OUT[key]&&OUT[key][P.g];if(!spec)return Pro
     const cls=uvMask(P,spec,W);let CT;if(spec.top==='skin'){// bare torso: take the skin tone from the forearms
       const am=uvMask(P,spec,W,r=>r==='hand',()=>false);let sr=0,sg=0,sb=0,sn=0;for(let i=0,p=0;i<W*H;i+=7,p+=28)if(am[i]===1){sr+=d[p];sg+=d[p+1];sb+=d[p+2];sn++;}CT=sn?[sr/sn,sg/sn,sb/sn]:[214,170,140];}else CT=hexRGB(spec.top);const CB=hexRGB(spec.bot);
     for(let i=0,p=0;i<W*H;i++,p+=4){const c0=cls[i];if(!c0)continue;const C=c0===1?CT:CB;const lum=(d[p]*.3+d[p+1]*.59+d[p+2]*.11)/255,bL=(blur[p]*.3+blur[p+1]*.59+blur[p+2]*.11)/255;const k=clamp(1+(lum-bL)*1.5,.72,1.18)*(.97+Math.random()*.06);d[p]=Math.min(255,C[0]*k);d[p+1]=Math.min(255,C[1]*k);d[p+2]=Math.min(255,C[2]*k);}
-    g.putImageData(base,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;res(tx);};img.src='m/'+P.code+'_body_color.jpg';});}
+    g.putImageData(base,0,0);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;res(tx);};img.src=RB.tex(P.code,'body','color');});}
 async function applyOutfit(P,key){if(!OUT[key])key='own';P.outWant=key;let tx=null;try{tx=await outfitTex(P,key);}catch(e){return;}if(P.outWant!==key)return;P.outfit=key;if(!P.uid)P.uid=++UID;
   P.o.traverse(m=>{if(!m.isMesh)return;const isA=Array.isArray(m.material);const arr=isA?m.material.slice():[m.material];let ch=false;
     arr.forEach((mt,i)=>{if(!mt.userData||mt.userData.k!=='body')return;if(mt.userData.uid!==P.uid){const c=mt.clone();c.userData={k:'body',uid:P.uid};ORIG.set(c,ORIG.get(mt)||mt.map);if(P===me){const j=me.mats.indexOf(mt);if(j>=0)me.mats[j]=c;}arr[i]=c;ch=true;mt=c;}mt.map=tx||ORIG.get(mt);mt.needsUpdate=true;});

@@ -86,6 +86,7 @@ body:not([data-mode="play"]) .play{display:none!important}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import * as RB from '../common/rb.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
@@ -159,7 +160,7 @@ function buildClip(j){const tracks=j.tr.map(t=>{const times=t.t?t.t:Array.from({
 const TX={};const tx=(u,lin)=>TX[u]||(TX[u]=(()=>{const t=TL.load(u);if(!lin)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;})());
 function prep(n,o){const code=CODES[n];o.scale.setScalar(.01);const L=[];o.traverse(c=>{if(c.isLight)L.push(c);});L.forEach(c=>c.parent.remove(c));
   o.traverse(c=>{if(!c.isMesh)return;c.frustumCulled=false;c.castShadow=true;c.material=(Array.isArray(c.material)?c.material:[c.material]).map(m=>{const k=(m.name.match(/(body|head|opacity)/i)||[])[1];const nm=std({roughness:.72});
-    if(k&&k.toLowerCase()==='opacity'){nm.map=tx('m/'+code+'_opacity_color.png');nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=tx('m/'+code+'_'+k.toLowerCase()+'_color.jpg');nm.normalMap=tx('m/'+code+'_'+k.toLowerCase()+'_normal.jpg',1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});}
+    if(k&&k.toLowerCase()==='opacity'){nm.map=tx(RB.tex(code,'opacity','color'));nm.transparent=true;nm.alphaTest=.3;nm.depthWrite=false;nm.side=THREE.DoubleSide;}else if(k){nm.map=tx(RB.tex(code,k.toLowerCase(),'color'));nm.normalMap=tx(RB.tex(code,k.toLowerCase(),'normal'),1);nm.normalScale.set(.6,.6);}return nm;});if(c.material.length===1)c.material=c.material[0];});}
 const BN=['Bip01','Bip01_Spine','Bip01_Spine1','Bip01_Spine2','Bip01_Neck','Bip01_Head','Bip01_R_UpperArm','Bip01_R_Forearm','Bip01_R_Hand','Bip01_L_UpperArm','Bip01_L_Forearm','Bip01_L_Hand'];
 let ME=null;
 function mkP(o){const root=new THREE.Group();root.add(o);S.add(root);const P={root,o,mixer:new THREE.AnimationMixer(o),acts:{},cur:null,pos:V(),yaw:0,B:{}};BN.forEach(k=>P.B[k.replace('Bip01_','').replace('Bip01','Root')]=o.getObjectByName(k));
@@ -378,9 +379,9 @@ addEventListener('pagehide',netLeave);
 /* ================= boot ================= */
 (async()=>{const bar=p=>{$('loadBar').style.width=p+'%';};
   try{bar(10);await loadPark();bar(40);
-    for(const n of ['f_idle_neutral_01','f_idle_breathe_01','m_idle_breathe_01'])CLIP[n]=buildClip(await (await fetch('a/'+n+'.json')).json());bar(55);
-    const j=await (await fetch('m/Female_Adult_01.fbx.json')).json();const o=FBXL.parse(Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer,'');prep('Female_Adult_01',o);ME=mkP(o);ME.pos.set(PIV.x,0,-1.1);play(ME,'f_idle_breathe_01',{fade:0});bar(75);
-    try{const j2=await (await fetch('m/Male_Adult_02.fbx.json')).json();const o2=FBXL.parse(Uint8Array.from(atob(j2.b64),c=>c.charCodeAt(0)).buffer,'');prep('Male_Adult_02',o2);RM.P=mkP(o2);RM.P.pos.set(PIV2.x+.02,0,-1.1);play(RM.P,'m_idle_breathe_01',{fade:0});RM.P.root.visible=false;}catch(e){console.warn(e);}
+    for(const n of ['f_idle_neutral_01','f_idle_breathe_01','m_idle_breathe_01'])CLIP[n]=buildClip(await (await fetch(RB.anim(n))).json());bar(55);
+    const o=await RB.loadPerson('Female_Adult_01');prep('Female_Adult_01',o);ME=mkP(o);ME.pos.set(PIV.x,0,-1.1);play(ME,'f_idle_breathe_01',{fade:0});bar(75);
+    try{const o2=await RB.loadPerson('Male_Adult_02');prep('Male_Adult_02',o2);RM.P=mkP(o2);RM.P.pos.set(PIV2.x+.02,0,-1.1);play(RM.P,'m_idle_breathe_01',{fade:0});RM.P.root.visible=false;}catch(e){console.warn(e);}
     await loadDog('frenchie');setDog('frenchie');bar(100);$('startBtn').disabled=false;$('duoBtn').disabled=false;{const rq=new URLSearchParams(location.search).get('room');if(rq){$('duoBtn').click();$('codeIn').value=rq.toUpperCase().slice(0,4);}}$('loadTxt').textContent='두부가 그네에 앉았다.';showBest();
     ['corgi','pom'].forEach(k=>loadDog(k).catch(()=>{const b=document.querySelector(`#pickD [data-d="${k}"]`);if(b)b.disabled=true;}));
   }catch(e){console.error(e);$('loadTxt').textContent='불러오기 실패: '+e.message;}
