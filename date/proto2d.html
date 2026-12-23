@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>표정 시제품 · 아이장장 오락실</title>
+<style>
+html,body{margin:0;height:100%;background:#111;color:#fff;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.h{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid rgba(255,255,255,.95);background:rgba(255,214,0,.28);box-shadow:0 0 0 1px rgba(0,0,0,.35);touch-action:none;z-index:3}
+.h.s{width:20px;height:20px;margin:-10px 0 0 -10px}
+.h.on{background:rgba(255,214,0,.75)}
+body.hide .h{opacity:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.65));z-index:4}
+#bar button{font:600 14px inherit;font-family:inherit;border:0;border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.92);color:#111}
+#bar button.on{background:#ffd600}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;font-size:13px;line-height:1.4;background:linear-gradient(rgba(0,0,0,.6),transparent);z-index:4;pointer-events:none}
+#top b{font-size:16px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#111;z-index:9;font-size:15px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><b>표정 시제품</b> · 노란 점을 끌어보세요<br>입꼬리 ↑↓ · 입술 ↕ · 눈썹 ↕ · 눈꺼풀 ↕ · 눈동자 ↔</div>
+<div id="bar"></div>
+<div id="load">얼굴 불러오는 중…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const BASE='f2d/';const F=await (await fetch(BASE+'face.json')).json();
+const NAMES=Object.keys(F.D);const K=NAMES.length;const NL=F.L0.length,NV=NL+F.FIX.length;
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.outputColorSpace=THREE.SRGBColorSpace;
+const S=new THREE.Scene();const cam=new THREE.OrthographicCamera(0,1,0,1,-1,1);
+const TL=new THREE.TextureLoader();const ld=(u,cs)=>new Promise(r=>TL.load(u,t=>{t.colorSpace=cs;t.flipY=false;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;r(t);}));
+const imgLd=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u;});
+// atlas of expression tiles (rgb + alpha mask) + the neutral tile
+const T=512,COLS=Math.ceil(Math.sqrt(K));const AT=document.createElement('canvas');AT.width=AT.height=COLS*T;const ax=AT.getContext('2d');
+const all=[...NAMES];await Promise.all(all.map(async(n,i)=>{const im=await imgLd(BASE+'t_'+n+'.webp');ax.drawImage(im,(i%COLS)*T,Math.floor(i/COLS)*T,T,T);}));
+const atlas=new THREE.CanvasTexture(AT);atlas.colorSpace=THREE.NoColorSpace;atlas.minFilter=THREE.LinearFilter;atlas.generateMipmaps=false;atlas.premultiplyAlpha=false;atlas.flipY=false;
+const baseTex=await ld(BASE+'base.webp',THREE.NoColorSpace);const t0Tex=await ld(BASE+'t_base.webp',THREE.NoColorSpace);const baseS=await ld(BASE+'base.webp',THREE.SRGBColorSpace);
+// displacements: K rows x NV cols (fixed points = 0)
+const dw=NV,dd=new Float32Array(dw*(K+1)*4);NAMES.forEach((n,k)=>F.D[n].forEach(([x,y],i)=>{dd[(k*dw+i)*4]=x;dd[(k*dw+i)*4+1]=y;}));
+F.L0.forEach(([x,y],i)=>{dd[(K*dw+i)*4]=x-F.Lref[i][0];dd[(K*dw+i)*4+1]=y-F.Lref[i][1];});
+const dispTex=new THREE.DataTexture(dd,dw,K+1,THREE.RGBAFormat,THREE.FloatType);dispTex.needsUpdate=true;
+const P0=[...F.L0,...F.FIX];const PR=[...F.Lref,...F.FIX];const pos=new Float32Array(NV*3),vid=new Float32Array(NV);PR.forEach(([x,y],i)=>{pos[i*3]=x;pos[i*3+1]=y;vid[i]=i;});
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('vid',new THREE.BufferAttribute(vid,1));g.setIndex(F.tri.flat());
+const box=[F.box[0]/F.W,F.box[1]/F.H,F.box[2]/F.W,F.box[2]/F.H];const cx=F.L0.reduce((s,p)=>s+p[0],0)/NL;
+const U={t0:{value:t0Tex},base:{value:baseTex},atlas:{value:atlas},disp:{value:dispTex},wL:{value:new Float32Array(K)},wR:{value:new Float32Array(K)},box:{value:new THREE.Vector4(...box)},cols:{value:COLS},cx:{value:cx},dw:{value:dw}};
+const mat=new THREE.ShaderMaterial({uniforms:U,glslVersion:THREE.GLSL3,side:THREE.DoubleSide,
+ vertexShader:`#define K ${K}
+ uniform sampler2D disp;uniform float wL[K],wR[K];uniform float cx,dw;in float vid;out vec2 vUv;out float vSide;
+ void main(){vec2 p=position.xy;float sd=smoothstep(cx-.035,cx+.035,p.x);vSide=sd;vec2 o=texelFetch(disp,ivec2(int(vid),K),0).xy;
+  for(int k=0;k<K;k++){float w=mix(wL[k],wR[k],sd);if(w!=0.){o+=w*texelFetch(disp,ivec2(int(vid),k),0).xy;}}
+  vUv=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p+o,0.,1.);}`,
+ fragmentShader:`#define K ${K}
+ precision highp float;uniform sampler2D base,atlas,t0;uniform float wL[K],wR[K];uniform vec4 box;uniform float cols,cx;in vec2 vUv;in float vSide;out vec4 oc;
+ vec4 tile(int i,vec2 t){vec2 o=vec2(float(i%int(cols)),float(i/int(cols)));return texture(atlas,(o+clamp(t,.002,.998))/cols);}
+ void main(){vec3 c=texture(base,vUv).rgb;vec2 t=(vUv-box.xy)/box.zw;
+  if(t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.){float sd=smoothstep(cx-.03,cx+.03,vUv.x);vec3 b0=texture(t0,t).rgb;float ed=smoothstep(0.,.06,min(min(t.x,t.y),min(1.-t.x,1.-t.y)));c=mix(c,b0,ed);vec3 acc=vec3(0.);
+   for(int k=0;k<K;k++){float w=mix(wL[k],wR[k],sd);if(w>.002){vec4 e=tile(k,t);acc+=w*e.a*(e.rgb-b0);}}
+   c+=acc;}
+  oc=vec4(pow(clamp(c,0.,1.),vec3(1.)),1.);}`});
+mat.toneMapped=false;
+// background (base image, undeformed) + deformable face mesh on top
+const bg=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:baseS,side:THREE.DoubleSide}));bg.position.set(.5,.5,-.5);S.add(bg);
+const face=new THREE.Mesh(g,mat);S.add(face);
+// view: cover the screen, centred on the face
+let view={x:0,y:0,s:1};
+function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);const fy=(F.L0[10][1]+F.L0[152][1])/2;const ar=w/h;
+  let vh=Math.min(1,.78/ (ar<1?1:ar)) ;if(ar<1)vh=.86;const vw=vh*ar*(F.H/F.W);let x0=Math.min(Math.max(cx-vw/2,0),Math.max(0,1-vw));let y0=Math.min(Math.max(fy-vh*.46,0),1-vh);
+  cam.left=x0;cam.right=x0+vw;cam.top=y0;cam.bottom=y0+vh;cam.updateProjectionMatrix();view={x0,y0,vw,vh};}
+addEventListener('resize',fit);fit();
+const toScr=([x,y])=>[(x-view.x0)/view.vw*innerWidth,(y-view.y0)/view.vh*innerHeight];
+const idx=Object.fromEntries(NAMES.map((n,i)=>[n,i]));
+const W={};NAMES.forEach(n=>W[n]={L:0,R:0});
+function setW(n,side,v){if(!(n in W))return;if(side!=='R')W[n].L=v;if(side!=='L')W[n].R=v;}
+// handles: [name, landmark, side, mapping(dx,dy)->[[expr,val],...]]
+const PX=()=>innerHeight/900; // drag scale
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const H=[
+ ['입꼬리',61,'L',(dx,dy)=>{const u=-dy/(55*PX());return [['smile',clamp(u*1.4,0,1)*(u<.9?1:clamp(1-(u-.9)*1.2,0,1))],['grin',clamp((u-.6)*1.6,0,1)],['frown',clamp(-u*1.5,0,1)],['ee',clamp(-dx/(40*PX()),0,1)]];}],
+ ['입꼬리',291,'R',(dx,dy)=>{const u=-dy/(55*PX());return [['smile',clamp(u*1.4,0,1)*(u<.9?1:clamp(1-(u-.9)*1.2,0,1))],['grin',clamp((u-.6)*1.6,0,1)],['frown',clamp(-u*1.5,0,1)],['ee',clamp(dx/(40*PX()),0,1)]];}],
+ ['아랫입술',17,'B',(dx,dy)=>{const u=dy/(70*PX());return [['open',clamp(u,0,1)],['shock',clamp((u-1)*.9,0,1)*0],['press',clamp(-u*1.6,0,1)]];}],
+ ['윗입술',0,'B',(dx,dy)=>{const u=-dy/(40*PX());return [['disgust',clamp(u,0,1)],['oo',clamp(dy/(40*PX()),0,1)]];}],
+ ['눈썹',105,'L',(dx,dy)=>{const u=-dy/(40*PX());return [['browsup',clamp(u,0,1)],['angry',clamp(-u,0,1)]];}],
+ ['눈썹',334,'R',(dx,dy)=>{const u=-dy/(40*PX());return [['browsup',clamp(u,0,1)],['angry',clamp(-u,0,1)]];}],
+ ['눈썹안쪽',55,'L',(dx,dy)=>[['sad',clamp(-dy/(35*PX()),0,1)]]],
+ ['눈썹안쪽',285,'R',(dx,dy)=>[['sad',clamp(-dy/(35*PX()),0,1)]]],
+ ['윗눈꺼풀',159,'L',(dx,dy)=>{const u=dy/(28*PX());return [['blink',clamp(u,0,1)],['wide',clamp(-u,0,1)]];}],
+ ['윗눈꺼풀',386,'R',(dx,dy)=>{const u=dy/(28*PX());return [['blink',clamp(u,0,1)],['wide',clamp(-u,0,1)]];}],
+ ['아랫눈꺼풀',145,'L',(dx,dy)=>[['squint',clamp(-dy/(22*PX()),0,1)]]],
+ ['아랫눈꺼풀',374,'R',(dx,dy)=>[['squint',clamp(-dy/(22*PX()),0,1)]]],
+ ['눈동자',468,'B',(dx,dy)=>[['lookl',clamp(-dx/(30*PX()),0,1)],['lookr',clamp(dx/(30*PX()),0,1)],['lookup',clamp(-dy/(25*PX()),0,1)]]],
+];
+const HS=H.map(([nm,li,side,fn],i)=>{const e=document.createElement('div');e.className='h'+(/아래|안쪽|윗눈|눈동자/.test(nm)?' s':'');document.body.appendChild(e);const st={e,li,side,fn,dx:0,dy:0,vals:[]};
+  let d=null;e.addEventListener('pointerdown',ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);d={x:ev.clientX-st.dx,y:ev.clientY-st.dy};e.classList.add('on');});
+  e.addEventListener('pointermove',ev=>{if(!d)return;st.dx=ev.clientX-d.x;st.dy=ev.clientY-d.y;apply();});
+  const up=()=>{d=null;e.classList.remove('on');};e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up);
+  e.addEventListener('dblclick',()=>{st.dx=st.dy=0;apply();});return st;});
+const PRE={};
+function apply(){NAMES.forEach(n=>{W[n].L=0;W[n].R=0;});
+  for(const h of HS){for(const [n,v] of h.fn(h.dx,h.dy)){if(!(n in W))continue;if(h.side!=='R')W[n].L=Math.max(W[n].L,v);if(h.side!=='L')W[n].R=Math.max(W[n].R,v);}}
+  for(const [n,v] of Object.entries(PRE)){if(n in W){W[n].L=Math.max(W[n].L,v.L);W[n].R=Math.max(W[n].R,v.R);}}
+  NAMES.forEach((n,k)=>{U.wL.value[k]=W[n].L;U.wR.value[k]=W[n].R;});}
+// presets (hold-to-play style toggles)
+const bar=document.getElementById('bar');
+[['😂 빵터짐','laugh'],['🥱 하품','yawn'],['😬 질색','cringe'],['🙂 억지웃음','forced'],['😏 썩소','smirk'],['😮 경악','shock'],['🤢 정색','disgust'],['😡 버럭','angry'],['😢 울컥','sad'],['🐡 볼빵빵','puff']].forEach(([t,n])=>{
+  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(PRE[n]){delete PRE[n];b.classList.remove('on');}else{PRE[n]={L:1,R:1};b.classList.add('on');}apply();};bar.appendChild(b);});
+const rb=document.createElement('button');rb.textContent='↺ 무표정';rb.onclick=()=>{HS.forEach(h=>{h.dx=h.dy=0;});for(const k in PRE)delete PRE[k];bar.querySelectorAll('button').forEach(x=>x.classList.remove('on'));apply();};bar.appendChild(rb);
+const hb=document.createElement('button');hb.textContent='👁 점 숨기기';hb.onclick=()=>document.body.classList.toggle('hide');bar.appendChild(hb);
+// smooth weights toward targets
+const cur={L:new Float32Array(K),R:new Float32Array(K)};
+function handlePos(li){const [x,y]=P0[li];let ox=0,oy=0;const sd=x<cx-.035?0:x>cx+.035?1:(x-(cx-.035))/.07;
+  NAMES.forEach((n,k)=>{const w=cur.L[k]*(1-sd)+cur.R[k]*sd;if(w){ox+=w*F.D[n][li][0];oy+=w*F.D[n][li][1];}});return toScr([x+ox,y+oy]);}
+let last=performance.now();let blinkT=3;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  // natural blink when the eyes are not being held
+  blinkT-=dt;let bl=0;if(blinkT<0){bl=Math.max(0,1-Math.abs(blinkT+.08)/.08);if(blinkT<-.16)blinkT=2.5+Math.random()*3;}
+  const tgL=U.wL.value,tgR=U.wR.value;const k=1-Math.exp(-dt*14);
+  for(let i=0;i<K;i++){let tl=tgL[i],tr=tgR[i];if(NAMES[i]==='blink'){tl=Math.max(tl,bl);tr=Math.max(tr,bl);}cur.L[i]+=(tl-cur.L[i])*k;cur.R[i]+=(tr-cur.R[i])*k;}
+  mat.uniforms.wL.value=cur.L;mat.uniforms.wR.value=cur.R;R.render(S,cam);
+  for(const h of HS){const [x,y]=handlePos(h.li);h.e.style.left=x+'px';h.e.style.top=y+'px';}
+  mat.uniforms.wL.value=tgL;mat.uniforms.wR.value=tgR;}
+// keep target arrays separate from the smoothed ones
+U.wL.value=new Float32Array(K);U.wR.value=new Float32Array(K);apply();
+const _tL=U.wL.value,_tR=U.wR.value;
+function loop2(now){requestAnimationFrame(loop2);const dt=Math.min(.05,(now-last)/1000);last=now;blinkT-=dt;let bl=0;if(blinkT<0){bl=Math.max(0,1-Math.abs(blinkT+.08)/.08);if(blinkT<-.16)blinkT=2.5+Math.random()*3;}
+  const k=1-Math.exp(-dt*14);for(let i=0;i<K;i++){let tl=_tL[i],tr=_tR[i];if(NAMES[i]==='blink'){tl=Math.max(tl,bl);tr=Math.max(tr,bl);}cur.L[i]+=(tl-cur.L[i])*k;cur.R[i]+=(tr-cur.R[i])*k;}
+  U.wL.value=cur.L;U.wR.value=cur.R;R.render(S,cam);U.wL.value=_tL;U.wR.value=_tR;
+  for(const h of HS){const [x,y]=handlePos(h.li);h.e.style.left=x+'px';h.e.style.top=y+'px';}}
+window.__p={W,PRE,apply,NAMES,setW,U,_tL,_tR,cur,stopBlink:()=>{blinkT=1e9;}};
+document.getElementById('load').remove();requestAnimationFrame(loop2);
+</script></body></html>
