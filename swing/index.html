@@ -292,7 +292,7 @@ function hudUpdate(){const H=heightCm();const b=BREEDS[BREED];$('info').innerHTM
   $('hgtBar').style.height=clamp(amp()/1.0*100,0,100)+'%';$('mood').textContent=G.asleep?'😴':G.scared>.4?'😨':MOODS[clamp(Math.floor(G.mood*5),0,4)];}
 /* ================= loop ================= */
 let last=performance.now();
-function simStep(dt){G.frame++;G.time+=dt;voiceT-=dt;swingUpdate(dt);flyUpdate(dt);remoteUpdate(dt);netTick(dt);if(Math.random()<dt*.18)chirp();meUpdate(dt);bubblesUpdate(dt);if(G.frame%6===0)hudUpdate();if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
+function simStep(dt){G.frame++;G.time+=dt;voiceT-=dt;swingUpdate(dt);flyUpdate(dt);remoteUpdate(dt);netTick(dt);meUpdate(dt);bubblesUpdate(dt);if(G.frame%6===0)hudUpdate();if(thinkT>0){thinkT-=dt;if(thinkT<=0)$('think').style.opacity=0;}
   if(G.time>180&&!G.m3){G.m3=1;note('min3');}if(G.pushes>=2)$('pushHint').style.opacity=0;}
 function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;return;}let dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode==='play'&&!paused){simStep(dt);camUpdate(dt);}
