@@ -11,7 +11,8 @@ export const HANDLES=[
  {id:'eL',dx:-18,lm:159,x:[0,0],y:[-18,46],s:30,lim:9,sm:1},{id:'eR',dx:18,lm:386,x:[0,0],y:[-18,46],s:30,lim:9,sm:1},
  {id:'uL',dx:-18,lm:145,x:[0,0],y:[-24,12],s:30,lim:8,sm:1},{id:'uR',dx:18,lm:374,x:[0,0],y:[-24,12],s:30,lim:8,sm:1},
  {id:'gaze',lm:468,x:[-30,30],y:[-17,17],gaze:1,sm:1},
- {id:'nose',lm:4,x:[-26,26],y:[-26,16],s:58,lim:26}];
+ {id:'nose',lm:4,x:[-26,26],y:[-26,16],s:58,lim:26},
+ {id:'tongue',lm:13,x:[-80,80],y:[-85,135],gaze:1,tongue:1,sm:1}];
 const HI=Object.fromEntries(HANDLES.map((h,i)=>[h.id,i]));
 // regions: which handle coordinates decide which photos are mixed there  [landmark, axis, scale(px), handle]
 const REG=[
@@ -25,10 +26,10 @@ const CM=`const vec4 RG=vec4(__CX__,.045,__BE__,__EM__);
 export async function createFace(canvas,BASE,onProg=()=>{}){
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:false});if(!gl)throw new Error('이 브라우저는 WebGL2를 지원하지 않아요');
  const F=await(await fetch(BASE+'face.json')).json();const [BX,BY,BS]=F.box,T=F.T,G=F.G,K=F.names.length,W=F.W,H=F.H;
- let done=0;const tot=K+8;const img=async n=>{const b=await(await fetch(BASE+n+'.webp')).blob();let r;try{r=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});}catch(e){r=await createImageBitmap(b);}onProg(++done/tot);return r;};
+ let done=0;const tot=K+9;const img=async n=>{const b=await(await fetch(BASE+n+'.webp')).blob();let r;try{r=await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});}catch(e){r=await createImageBitmap(b);}onProg(++done/tot);return r;};
  const tex=(unit,src,mip)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);const p=gl.texParameteri.bind(gl,gl.TEXTURE_2D);p(gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);p(gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);p(gl.TEXTURE_MAG_FILTER,gl.LINEAR);p(gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip)gl.generateMipmap(gl.TEXTURE_2D);return t;};
  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
- const names=['base','hair','mask','sclera','iris','up','lo'];const ims=await Promise.all(names.map(img));names.forEach((n,i)=>tex(i+2,ims[i],n==='base'||n==='hair'));
+ const names=['base','hair','mask','sclera','iris','up','lo','tongue'];const ims=await Promise.all(names.map(img));names.forEach((n,i)=>tex(i+2,ims[i],n==='base'||n==='hair'||n==='tongue'));
  const arr=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,arr);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1,gl.RGB8,T,T,K);
  for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,b);
  let qi=0;await Promise.all(Array.from({length:6},async()=>{while(qi<K){const k=qi++;const im=await img('t_'+F.names[k]);gl.activeTexture(gl.TEXTURE0);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k,T,T,1,gl.RGB,gl.UNSIGNED_BYTE,im);im.close&&im.close();}}));
@@ -59,6 +60,18 @@ export async function createFace(canvas,BASE,onProg=()=>{}){
    float ha=texture(hair,vp/vec2(${W.toFixed(1)},${H.toFixed(1)})).r;c=mix(c,full,ha);
    float ed=1.-smoothstep(.76,.98,length((vq-vec2(.5,.52))/vec2(.5,.54)));c=mix(full,c,ed);oc=vec4(c,1.);}`);
  const back=prog(`in vec2 q;uniform vec4 view;out vec2 u;void main(){u=q;vec2 p=q*vec2(${W.toFixed(1)},${H.toFixed(1)});gl_Position=vec4((p-view.xy)*view.zw*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);}`,`in vec2 u;out vec4 oc;uniform sampler2D base;void main(){oc=vec4(texture(base,u).rgb,1.);}`);
+ // tongue: its own strip of mesh, bent from inside the mouth to the finger. Clipped by the lip it comes out from under, behind the upper teeth.
+ const UI=[78,191,80,81,82,13,312,311,310,415,308],DI=[78,95,88,178,87,14,317,402,318,324,308],TN=26,TC=6;
+ const tng=prog(`layout(location=0) in vec2 q;layout(location=1) in vec2 t;uniform vec4 view;uniform vec2 sh;out vec2 u;out vec2 vp;void main(){u=t;vp=q+sh;gl_Position=vec4((vp-view.xy)*view.zw*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);}`,
+ `in vec2 u;in vec2 vp;out vec4 oc;uniform sampler2D tongue,up;uniform vec2 cu[11],cd[11];uniform vec4 upR,jaw;uniform float dn,shd,am;
+  float cy(vec2 c[11],float x){if(x<=c[0].x)return c[0].y;for(int i=1;i<11;i++)if(x<=c[i].x)return mix(c[i-1].y,c[i].y,(x-c[i-1].x)/max(c[i].x-c[i-1].x,.01));return c[10].y;}
+  void main(){float a=cy(cu,vp.x),b=cy(cd,vp.x),k=dn>.5?vp.y-a:b-vp.y;float al=smoothstep(-.5,2.5,k)*am;
+   if(shd>.5){float s=textureLod(tongue,u,3.6).a;oc=vec4(.2,.06,.05,s*.42*al);return;}
+   vec4 c=texture(tongue,u);if(dn>.5)al*=1.-texture(up,(vp-jaw.zw-upR.xy)/upR.zw).a;else c.rgb=mix(c.rgb,c.rgb*vec3(1.04,.9,.92),.7);
+   c.rgb*=mix(.4,1.,smoothstep(0.,30.,k));oc=vec4(c.rgb,c.a*al);}`);
+ const tva=gl.createVertexArray(),tvb=gl.createBuffer(),tve=gl.createBuffer(),TV=new Float32Array((TN+1)*(TC+1)*4);gl.bindVertexArray(tva);gl.bindBuffer(gl.ARRAY_BUFFER,tvb);gl.bufferData(gl.ARRAY_BUFFER,TV.byteLength,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,16,8);
+ {const ix=[];for(let j=0;j<TN;j++)for(let i=0;i<TC;i++){const a=j*(TC+1)+i;ix.push(a,a+1,a+TC+1,a+1,a+TC+2,a+TC+1);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,tve);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);}gl.bindVertexArray(null);
+ gl.useProgram(tng.p);gl.uniform1i(tng.u.tongue,9);gl.uniform1i(tng.u.up,7);
  const V=new Float32Array(G*G*2),I=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++){V[(j*G+i)*2]=i/(G-1);V[(j*G+i)*2+1]=j/(G-1);if(i<G-1&&j<G-1){const a=j*G+i;if((i+j)&1)I.push(a,a+1,a+G,a+1,a+G+1,a+G);else I.push(a,a+1,a+G+1,a,a+G+1,a+G);}}
  const vb=gl.createBuffer();const mk=(d,ix)=>{const va=gl.createVertexArray();gl.bindVertexArray(va);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);return {va,n:ix.length};};
  const gm=mk(V,I),gq=mk(new Float32Array([0,0,1,0,0,1,1,1]),[0,1,2,1,3,2]);
@@ -79,24 +92,27 @@ export async function createFace(canvas,BASE,onProg=()=>{}){
  const LQ=LR.map(p=>rg([(p[0]-BX)/BS,(p[1]-BY)/BS]));
  const ixA=new Int32Array(NR*TOP),wtA=new Float32Array(NR*TOP);
  function lmPos(l){const r=LQ[l];let x=0,y=0;for(let a=0;a<NR;a++)if(r[a]>.001)for(let b=0;b<TOP;b++){const i=a*TOP+b,w=r[a]*wtA[i];if(w){x+=w*LM[ixA[i]][l][0];y+=w*LM[ixA[i]][l][1];}}return [x,y];}
- const wc=new Float32Array(NH*4),ww=new Float32Array(NH*2),rs=HANDLES.map(()=>[0,0]);let view=[0,0,1/W,1/H],gz=[0,0],lid=0,jaw=[0,0,0,0],gap=0;
+ const wc=new Float32Array(NH*4),ww=new Float32Array(NH*2),rs=HANDLES.map(()=>[0,0]);let tg=[0,0],view=[0,0,1/W,1/H],gz=[0,0],lid=0,jaw=[0,0,0,0],gap=0;
  function warpAt(p){let x=p[0],y=p[1];for(let i=0;i<NH;i++){const ex=p[0]-wc[i*4],ey=p[1]-wc[i*4+1],g=Math.exp(-(ex*ex+ey*ey)*wc[i*4+2]);x+=ww[i*2]*g;y+=ww[i*2+1]*g;}return [x,y];}
  function limit(o){// what a real face can do: lids can't cross, lips can't cross
   for(const [u,d] of [['eL','uL'],['eR','uR']]){const a=o[HI[u]],b=o[HI[d]];const ov=a.y-b.y-46;if(ov>0){a.y-=ov/2;b.y+=ov/2;}}
   const a=o[HI.lipU],b=o[HI.lipD];const ov=a.y-b.y-40;if(ov>0){a.y-=ov/2;b.y+=ov/2;}
   const L=o[HI.mL],R=o[HI.mR];const nx=(882+R.x)-(701+L.x);const dy=L.y-R.y,ey=Math.abs(dy)-92;if(ey>0){L.y-=Math.sign(dy)*ey/2;R.y+=Math.sign(dy)*ey/2;}if(nx<96){const e=(96-nx)/2;L.x-=e;R.x+=e;}}
+ const mouthMid=()=>{const a=warpAt(lmPos(13)),b=warpAt(lmPos(14));return [(a[0]+b[0])/2,(a[1]+b[1])/2];};
  const api={F,off,HANDLES,HI,gl,limit,RC,
   set(id,x,y,on=true){const h=HANDLES[HI[id]],o=off[HI[id]];o.x=clamp(x,...h.x);o.y=clamp(y,...h.y);o.on=on;},
   clear(){off.forEach(o=>{o.x=o.y=0;o.on=false;});},
   setView(x,y,w,h){view=[x,y,1/w,1/h];},
-  handlePos(i){const h=HANDLES[i];if(h.gaze){const c=F.iris[0].c;return [c[0]+gz[0],c[1]+gz[1]];}const p=warpAt(lmPos(h.lm));if(h.dx)p[0]+=h.dx;return p;},
+  handlePos(i){const h=HANDLES[i];if(h.tongue){const m=mouthMid();return [m[0]+tg[0],m[1]+tg[1]];}if(h.gaze){const c=F.iris[0].c;return [c[0]+gz[0],c[1]+gz[1]];}const p=warpAt(lmPos(h.lm));if(h.dx)p[0]+=h.dx;return p;},
   // current displacement of a landmark from the neutral photo (px)
   move(l){const p=warpAt(lmPos(l));return [p[0]-LM[0][l][0],p[1]-LM[0][l][1]];},
-  gaze:()=>gz,
+  gaze:()=>gz,tongue:()=>Math.hypot(tg[0],tg[1]),
   // named expressions = the handle offsets measured on that photo
   pose(name){const k=F.names.indexOf(name);if(k<0)return null;return HANDLES.map(h=>h.gaze?{x:0,y:0}:{x:h.x[1]?clamp(D(k,h.lm,0),...h.x):0,y:clamp(D(k,h.lm,1),...h.y)});},
   update(dt,blink=0){limit(off);const k=1-Math.exp(-dt*16);
    const sv=[];if(blink>0)for(const id of ['eL','eR']){const o=off[HI[id]],u=off[HI[id==='eL'?'uL':'uR']];sv.push([o,o.y,o.on]);o.y=o.y+(44+u.y-o.y)*blink;o.on=true;}
+   {const o=off[HI.tongue],s=o.y<-6?-1:1;let ty=o.y;if(Math.abs(ty)<Math.abs(o.x)*.55)ty=s*Math.abs(o.x)*.55;tg[0]+=(o.x-tg[0])*k;tg[1]+=(ty-tg[1])*k;}
+   const ta=ss(5,30,Math.hypot(tg[0],tg[1])),lp=[off[HI.lipD],off[HI.lipU]].map(o=>[o,o.y,o.on]);if(ta>0){const [d,u]=lp.map(l=>l[0]);const n=34*ta+Math.max(0,u.y);if(d.y<n){d.y=n;d.on=true;}}// a tongue needs the lips to part
    const go=off[HI.gaze];gz[0]+=(go.x-gz[0])*k;gz[1]+=(go.y-gz[1])*k;
    // lids follow the eyeball a little when looking up/down
    const gs=[];for(const id of ['eL','eR']){const o=off[HI[id]];gs.push([o,o.y,o.on]);if(!o.on||blink===0){o.y+=gz[1]*.75;if(Math.abs(gz[1])>1)o.on=true;}}
@@ -109,12 +125,21 @@ export async function createFace(canvas,BASE,onProg=()=>{}){
    const wv=rs.map(r=>r.slice());for(let it=0;it<6;it++)for(let i=0;i<NH;i++){if(HANDLES[i].gaze)continue;let x=0,y=0;for(let j=0;j<NH;j++){if(j===i||HANDLES[j].gaze)continue;const ex=P[i][0]-P[j][0],ey=P[i][1]-P[j][1],g=Math.exp(-(ex*ex+ey*ey)*wc[j*4+2]);x+=wv[j][0]*g;y+=wv[j][1]*g;}wv[i][0]+=((rs[i][0]-x)-wv[i][0])*.6;wv[i][1]+=((rs[i][1]-y)-wv[i][1])*.6;}
    for(let i=0;i<NH;i++){const h=HANDLES[i];if(h.gaze){ww[i*2]=ww[i*2+1]=0;continue;}const n=Math.hypot(wv[i][0],wv[i][1]),mx=h.s*.58,m=n>mx?mx/n:1;ww[i*2]=wv[i][0]*m;ww[i*2+1]=wv[i][1]*m;}
    const ch=warpAt(lmPos(17)),ns=warpAt(lmPos(2));jaw=[ch[0]-F.jaw17[0],ch[1]-F.jaw17[1],(ns[0]-LM[0][2][0])*.25,0];
-   let gp=0;for(const [u,d] of [[13,14],[81,178],[311,402]])gp=Math.max(gp,warpAt(lmPos(d))[1]-warpAt(lmPos(u))[1]);gap=ss(4,12,gp);api.gapPx=gp;},
+   let gp=0;for(const [u,d] of [[13,14],[81,178],[311,402]])gp=Math.max(gp,warpAt(lmPos(d))[1]-warpAt(lmPos(u))[1]);gap=ss(4,12,gp);api.gapPx=gp;for(const [o,y,on] of lp){o.y=y;o.on=on;}},
   render(){gl.viewport(0,0,canvas.width,canvas.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
    gl.useProgram(back.p);gl.uniform4f(back.u.view,...view);gl.bindVertexArray(gq.va);gl.drawElements(gl.TRIANGLES,gq.n,gl.UNSIGNED_SHORT,0);
    gl.useProgram(skin.p);const u=skin.u;gl.uniform4f(u.view,...view);gl.uniform1iv(u.ix,ixA);gl.uniform1fv(u.wt,wtA);gl.uniform4fv(u.wc,wc);gl.uniform2fv(u.ww,ww);
    const [l,r]=F.iris;gl.uniform4f(u.eyeL,l.c[0]+gz[0],l.c[1]+gz[1],l.r,l.c[0]);gl.uniform4f(u.eyeR,r.c[0]+gz[0],r.c[1]+gz[1],r.r,r.c[0]);gl.uniform4f(u.sclR,...F.sclera);gl.uniform4f(u.upR,...F.up);gl.uniform4f(u.loR,...F.lo);gl.uniform4f(u.jaw,...jaw);gl.uniform1f(u.gap,gap);
-   gl.bindVertexArray(gm.va);gl.drawElements(gl.TRIANGLES,gm.n,gl.UNSIGNED_SHORT,0);},
+   gl.bindVertexArray(gm.va);gl.drawElements(gl.TRIANGLES,gm.n,gl.UNSIGNED_SHORT,0);
+   const L=Math.hypot(tg[0],tg[1]);if(L<3)return;
+   const M=mouthMid(),cu=UI.map(i=>warpAt(lmPos(i))),cd=DI.map(i=>warpAt(lmPos(i))),dn=tg[1]>0,mw=cu[10][0]-cu[0][0];
+   const T=[M[0]+tg[0],M[1]+tg[1]],P1=[M[0]+tg[0]*.28,M[1]+tg[1]*.62],bz=t=>[0,1].map(a=>(1-t)*(1-t)*M[a]+2*t*(1-t)*P1[a]+t*t*T[a]);
+   const pl=Math.hypot(P1[0]-M[0],P1[1]-M[1])||1,bv=[(M[0]-P1[0])/pl,(M[1]-P1[1])/pl],BK=80,pts=[];for(let j=0;j<=TN;j++){const t=j/TN*(L+BK+4)-BK;if(t<0)pts.push([M[0]-bv[0]*t,M[1]-bv[1]*t]);else{const w=Math.min(1,t/L),b=bz(w),e=Math.max(0,t-L);if(e){const q=Math.hypot(T[0]-P1[0],T[1]-P1[1])||1;b[0]+=(T[0]-P1[0])/q*e;b[1]+=(T[1]-P1[1])/q*e;}pts.push(b);}}
+   // texture: 306x368 px at 2x, tip on row 354, centre on column 152. Longer pull = the tongue stretches a little and gets thinner
+   const st=Math.max(1,L/118),wd=Math.min(1,(mw-18)/152)*(1-.18*ss(60,150,L))*(1-.22*ss(.35,.85,Math.abs(tg[0])/L))*(dn?1:.8),hw=76.5*wd;let arc=0;const S=[0];for(let j=TN;j>0;j--){arc+=Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]);S.unshift(arc);}
+   for(let j=0;j<=TN;j++){const a=pts[Math.max(0,j-1)],b=pts[Math.min(TN,j+1)],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/n,ny=(b[0]-a[0])/n,s=(S[j]-4)/st;for(let i=0;i<=TC;i++){const c=i/TC*2-1,o=(j*(TC+1)+i)*4;TV[o]=pts[j][0]-nx*c*hw;TV[o+1]=pts[j][1]-ny*c*hw;TV[o+2]=i/TC;TV[o+3]=Math.max(.02,(354-s*2)/368);}}
+   gl.useProgram(tng.p);const w=tng.u;gl.bindVertexArray(tva);gl.bindBuffer(gl.ARRAY_BUFFER,tvb);gl.bufferSubData(gl.ARRAY_BUFFER,0,TV);gl.uniform4f(w.view,...view);gl.uniform2fv(w.cu,cu.flat());gl.uniform2fv(w.cd,cd.flat());gl.uniform4f(w.upR,...F.up);gl.uniform4f(w.jaw,...jaw);gl.uniform1f(w.dn,dn?1:0);gl.uniform1f(w.am,ss(3,12,L));
+   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);for(const q of [1,0]){gl.uniform1f(w.shd,q);gl.uniform2f(w.sh,q?2:0,q?(dn?7:3):0);gl.drawElements(gl.TRIANGLES,TN*TC*6,gl.UNSIGNED_SHORT,0);}gl.disable(gl.BLEND);},
   // self check: smallest signed area ratio of the visible mesh (negative = folded/torn skin)
   foldCheck(){const N=G*G,Q=new Float32Array(N*2);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const q=[i/(G-1),j/(G-1)],r=rg(q);let x=0,y=0;for(let a=0;a<NR;a++)if(r[a]>.001)for(let b=0;b<TOP;b++){const t=a*TOP+b,w=r[a]*wtA[t],o=(ixA[t]*N+j*G+i)*2;x+=w*fd[o];y+=w*fd[o+1];}const p=warpAt([(q[0]+x)*BS+BX,(q[1]+y)*BS+BY]);Q[(j*G+i)*2]=p[0];Q[(j*G+i)*2+1]=p[1];}
    let neg=0,mn=9;const c2=(BS/(G-1))**2;for(let j=8;j<G-9;j++)for(let i=8;i<G-9;i++){const a=(j*G+i)*2,b=a+2,c=a+G*2;if(api.inHole&&api.inHole(i/(G-1),j/(G-1)))continue;const ar=((Q[b]-Q[a])*(Q[c+1]-Q[a+1])-(Q[b+1]-Q[a+1])*(Q[c]-Q[a]))/c2;mn=Math.min(mn,ar);if(ar<-.08)neg++;}return {neg,mn:+mn.toFixed(2)};}};
