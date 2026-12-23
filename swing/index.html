@@ -77,7 +77,7 @@ body:not([data-mode="play"]) .play{display:none!important}
 <div id="ovPhoto" class="ov" hidden><div class="pnl"><h2>📸 찰칵</h2><div id="photoBig"></div><div class="menu"><button class="pri" id="phSave" type="button">사진 저장</button><button id="phClose" type="button">닫기</button></div></div></div>
 <div id="ovHelp" class="ov" hidden><div class="pnl"><h2>🎮 조작법</h2><div class="hl">
 <div><i>🤲</i><span><b>밀기</b><br>그네가 뒤로 와서 손 앞에 멈출 때 탭 (화면 아무 데나, 버튼, 스페이스). 버튼에 초록 테두리가 뜨면 딱 좋은 타이밍</span></div>
-<div><i>⚠️</i><span><b>타이밍</b><br>그네가 아직 다가오는 중에 밀면 "쿵" 하고 오히려 느려져요</span></div>
+<div><i>⚠️</i><span><b>타이밍</b><br>그네가 아직 다가오는 중에 밀면 "쿵" 하고 오히려 느려져요. 이미 손을 떠나 멀어지는 그네는 밀리지 않아요</span></div>
 <div><i>📏</i><span><b>높이</b><br>왼쪽 막대가 그네 높이. 검은 선을 넘으면 강아지가 무서워해요</span></div>
 <div><i>🐶</i><span><b>기분</b><br>오른쪽 아래 얼굴이 강아지 기분. 살살 오래 태우면 졸기도 해요</span></div>
 <div><i>🎥</i><span><b>시점·사진</b><br>🎥 정면·뒤·옆·강아지 시점, 📸 로 사진. 드래그로 둘러보기</span></div>
@@ -208,8 +208,9 @@ const heightCm=()=>Math.round(LEN*(1-Math.cos(amp()))*100);
 function pusherZ(){return PIV.z-LEN*Math.sin(Math.max(.12,amp()))-.36;}
 function reach(){// seat back surface in world z vs pusher's hands
   const seatZ=PIV.z+Math.sin(G.th)*LEN-.25;return seatZ-(ME?ME.pos.z+.42:-1);}
-function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const near=r<.34;
+function push(){if(mode!=='play'||paused)return;G.pushT=0;const r=reach();const near=r<.2;
   if(G.fall||G.fly)return;
+  if(near&&G.om>.45){popAt(wp(ME.B.R_Hand),'벌써 갔다…');return;}// already left the hands: no pulling it faster
   if(!near){G.miss=(G.time-(G.missT||-9)<1.2)?(G.miss||0)+1:1;G.missT=G.time;if(r>1.1&&G.miss>=2){G.miss=0;startFall();}else popAt(wp(ME.B.R_Hand),G.miss>=1&&r>1.1?'어어…':'허공…');return;}
   G.pushes++;REC.pushes=(REC.pushes||0)+1;
   if(G.om<-.45){// still coming toward us: bonk
@@ -227,8 +228,8 @@ function swingUpdate(dt){const steps=4;for(let i=0;i<steps;i++){const h=dt/steps
   if(!RM.on){SW2.rotation.x=Math.sin(G.time*1.9)*.035+G.th*.04;SW2.updateMatrixWorld(true);}
   const A=amp(),H=heightCm();if(H>G.maxH)G.maxH=H;if(H>=50&&!G.h50){G.h50=1;note('h50');}if(H>=100&&!G.h100){G.h100=1;note('h100');}
   // creak at each end, whoosh at the bottom when fast
-  const side=Math.sign(G.om);if(side!==G.lastSide&&A>.3&&Math.random()<.4)squeak(clamp(A*.05,.015,.05),side);G.lastSide=side;
-  const bottom=Math.abs(G.th)<.05&&Math.abs(G.om)>1.6;if(bottom&&!G.wb){G.wb=1;playS('whoosh',clamp((Math.abs(G.om)-1.4)*.4,.05,.45),rnd(.9,1.1));}if(!bottom)G.wb=0;
+  const side=Math.sign(G.om);if(side!==G.lastSide&&A>.12)squeak(clamp(A*.045,.012,.045),side);G.lastSide=side;
+  
   // the dog's feelings
   const fun=ss(.12,.55,A),fear=ss(SCARE-.06,SCARE+.12,A);G.mood=lerp(G.mood,clamp(.35+fun*.65-fear*.9,0,1),dt*.6);G.scared=lerp(G.scared,fear,dt*2);
   if(fear>.5&&!G.sN){G.sN=1;note('scared');playS('whine',.8);bubble(DOGT,'낑…',1.6,true);setTimeout(()=>say('scared','무서워? 살살 할게~',2.2),700);}if(A<SCARE-.15)G.sN=0;
@@ -270,7 +271,7 @@ function landReset(){if(!DOG)return;const w=DOG.wrap;S.remove(w);w.quaternion.id
 /* ================= pusher ================= */
 function meUpdate(dt){if(!ME)return;G.pushT+=dt;const tz=pusherZ();if(!G.fall)ME.pos.z=lerp(ME.pos.z,clamp(tz,-2.2,-.75),dt*1.2);ME.pos.x=PIV.x+.02;ME.yaw=0;
   ME.mixer.update(dt);ME.root.position.copy(ME.pos);ME.root.rotation.set(0,ME.yaw,0);if(G.fall){fallUpdate(dt);ME.root.updateMatrixWorld(true);return;}ME.root.updateMatrixWorld(true);
-  const r=reach();const ready=r<.34&&G.om>-.45;$('push').classList.toggle('ready',ready&&G.om<.35&&mode==='play');
+  const r=reach();const ready=r<.2&&G.om>-.45;$('push').classList.toggle('ready',ready&&G.om<.45&&mode==='play');
   // hands: reach for the bucket when close, push through, otherwise rest forward
   const pw=G.pushT<.35?Math.sin(G.pushT/.35*Math.PI):0;const near=clamp(1-(r-.05)/.45,0,1);
   const seatBack=V(PIV.x,0,0);seatBack.set(0,SEAT_Y+.2,-.24).applyMatrix4(SW.matrixWorld);
