@@ -8,8 +8,8 @@ export const HANDLES=[
  {id:'lipU',lm:0,x:[-45,45],y:[-38,24],s:40,lim:20},{id:'lipD',lm:17,x:[-50,50],y:[-34,100],s:52,lim:30},
  {id:'bL',lm:105,x:[-14,14],y:[-46,34],s:52,lim:30},{id:'bR',lm:334,x:[-14,14],y:[-46,34],s:52,lim:30},
  {id:'biL',lm:55,x:[-20,26],y:[-42,34],s:38,lim:24},{id:'biR',lm:285,x:[-26,20],y:[-42,34],s:38,lim:24},
- {id:'eL',lm:159,x:[0,0],y:[-18,46],s:30,lim:9,sm:1},{id:'eR',lm:386,x:[0,0],y:[-18,46],s:30,lim:9,sm:1},
- {id:'uL',lm:145,x:[0,0],y:[-24,12],s:30,lim:8,sm:1},{id:'uR',lm:374,x:[0,0],y:[-24,12],s:30,lim:8,sm:1},
+ {id:'eL',dx:-18,lm:159,x:[0,0],y:[-18,46],s:30,lim:9,sm:1},{id:'eR',dx:18,lm:386,x:[0,0],y:[-18,46],s:30,lim:9,sm:1},
+ {id:'uL',dx:-18,lm:145,x:[0,0],y:[-24,12],s:30,lim:8,sm:1},{id:'uR',dx:18,lm:374,x:[0,0],y:[-24,12],s:30,lim:8,sm:1},
  {id:'gaze',lm:468,x:[-30,30],y:[-17,17],gaze:1,sm:1},
  {id:'nose',lm:4,x:[-26,26],y:[-26,16],s:58,lim:26}];
 const HI=Object.fromEntries(HANDLES.map((h,i)=>[h.id,i]));
@@ -89,7 +89,10 @@ export async function createFace(canvas,BASE,onProg=()=>{}){
   set(id,x,y,on=true){const h=HANDLES[HI[id]],o=off[HI[id]];o.x=clamp(x,...h.x);o.y=clamp(y,...h.y);o.on=on;},
   clear(){off.forEach(o=>{o.x=o.y=0;o.on=false;});},
   setView(x,y,w,h){view=[x,y,1/w,1/h];},
-  handlePos(i){const h=HANDLES[i];if(h.gaze){const c=F.iris[0].c;return [c[0]+gz[0],c[1]+gz[1]];}return warpAt(lmPos(h.lm));},
+  handlePos(i){const h=HANDLES[i];if(h.gaze){const c=F.iris[0].c;return [c[0]+gz[0],c[1]+gz[1]];}const p=warpAt(lmPos(h.lm));if(h.dx)p[0]+=h.dx;return p;},
+  // current displacement of a landmark from the neutral photo (px)
+  move(l){const p=warpAt(lmPos(l));return [p[0]-LM[0][l][0],p[1]-LM[0][l][1]];},
+  gaze:()=>gz,
   // named expressions = the handle offsets measured on that photo
   pose(name){const k=F.names.indexOf(name);if(k<0)return null;return HANDLES.map(h=>h.gaze?{x:0,y:0}:{x:h.x[1]?clamp(D(k,h.lm,0),...h.x):0,y:clamp(D(k,h.lm,1),...h.y)});},
   update(dt,blink=0){limit(off);const k=1-Math.exp(-dt*16);
