@@ -1,6 +1,6 @@
 // A fogged pane of glass with fog on both faces. The state lives in one texture: R,G = clear, wet on the inside face; B,A = the same on the outside face.
 // Glass coordinates: x 0..GW, y 0..1 (down), as seen from inside the cafe. From outside the same pane is mirrored.
-export const GW=.66;const FW=792,FH=1200,MAXB=28;
+export const GW=.52;const FW=749,FH=1440,MAXB=28,MAXU=8;
 export function createGlass(cv,img){
  const gl=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false});if(!gl)throw new Error('webgl2');
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
@@ -19,7 +19,7 @@ export function createGlass(cv,img){
   else o=vec4((1.-smoothstep(.6,1.3,e))*.9,(1.-smoothstep(.2,1.,e))*.12,0.,0.).xyxy;}`);
  const tx=prog(`layout(location=0) in vec2 q;uniform vec4 R;out vec2 u;void main(){u=q;vec2 p=R.xy+q*R.zw;gl_Position=vec4(p/vec2(${GW},1.)*2.-1.,0.,1.);}`,`in vec2 u;out vec4 o;uniform sampler2D t;void main(){float v=texture(t,u).r;o=vec4(v,v*(1.-v)*1.8,0.,0.).xyxy;}`);
  const main=prog(`layout(location=0) in vec2 q;out vec2 s;void main(){s=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0.,1.);}`,
- `in vec2 s;out vec4 o;uniform sampler2D F,pic,blr;uniform vec2 px;uniform vec4 pane;uniform vec2 vx;uniform float mir,A,milk,glow;uniform int nb;uniform vec4 bd[${MAXB}];uniform vec3 fg;uniform vec3 tint;
+ `in vec2 s;out vec4 o;uniform sampler2D F,pic,blr;uniform vec2 px;uniform vec4 pane;uniform float mir,A,milk,glow,white,ui;uniform int nb,nu;uniform vec4 ub[${MAXU}];uniform vec4 bd[${MAXB}];uniform vec3 fg;uniform vec3 tint;
  float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
  float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
  vec2 cov(vec2 u,float asp){return asp<A?vec2(.5+(u.x-.5)*asp/A,u.y):vec2(u.x,.5+(u.y-.5)*A/asp);}
@@ -27,23 +27,25 @@ export function createGlass(cv,img){
  vec4 fld(vec2 g){vec4 f=texture(F,g/vec2(${GW},1.));f.ga*=1.-smoothstep(.9,1.,f.rb);return mir>.5?f.zwxy:f;}
  float hgt(vec2 g){float h=fld(g).y;for(int i=0;i<nb;i++){vec4 b=bd[i];if(b.z<=0.||b.w<.5)continue;vec2 d=(g-b.xy)/b.z;d.y*=d.y>0.?.95:.62;float e=1.-dot(d,d);if(e>0.)h=max(h,sqrt(e));}return h;}
  float behind(vec2 g){float c=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=fld(g+vec2(cos(a),sin(a))*(.0022+.0022*float(i%2))).z;}return c/8.;}
- void main(){vec2 P=s*px,u=(P-pane.xy)/pane.zw;float asp=pane.z/pane.w;
-  vec2 cu=clamp(u,0.,1.);vec3 bl=texture(blr,cov(cu,asp)).rgb;
-  vec2 dd=max(max(pane.xy-P,P-pane.xy-pane.zw),0.);float out_=max(dd.x,dd.y);
-  if(out_>0.){vec3 c=texture(blr,cov(clamp((P/px-.5)*.8+.5,0.,1.),px.x/px.y)).rgb*.26;float fr=min(px.x,px.y)*.02;if(out_<fr){float k=out_/fr;c=mix(vec3(.17,.115,.075),vec3(.075,.05,.035),k)*(.8+.35*ns(vec2(P.x*.02+P.y*.4,P.y*.02+P.x*.4)*.6));if(dd.y>0.&&P.y>pane.y)c*=1.35;}else c*=.75+.25*smoothstep(fr,fr*4.,out_);o=vec4(c,1.);return;}
-  vec2 g=vec2(mix(vx.x,vx.y,u.x),u.y);float sx=g.x;if(mir>.5)g.x=${GW}-g.x;
+ // buttons are patches somebody wiped clear: signed distance to the nearest pill, in pixels
+ float pill(vec2 P){float d=1e5;for(int i=0;i<nu;i++){vec4 b=ub[i];vec2 h=b.zw*.5,q=abs(P-b.xy-h);float r=min(h.x,h.y);d=min(d,length(max(q-h+r,0.))-r);}return d;}
+ void main(){vec2 P=s*px,u=(P-pane.xy)/pane.zw;float asp=px.x/px.y;vec2 cu=s;vec3 bl=texture(blr,cov(cu,asp)).rgb;
+  vec2 g=vec2(u.x*${GW},u.y);if(mir>.5)g.x=${GW}-g.x;bool off=u.x<0.||u.x>1.;
   vec4 f=fld(g);float e=.0022;float h=hgt(g),hx=hgt(g+vec2(e,0))-hgt(g-vec2(e,0)),hy=hgt(g+vec2(0,e))-hgt(g-vec2(0,e));if(mir>.5)hx=-hx;
   float gn=(ns(g*260.)-.5)*.16,cl=smoothstep(.32,.62,f.x+gn),bk=smoothstep(.25,.75,behind(g));cl=max(cl,smoothstep(.3,.55,h));
+  if(off){f=vec4(0.);h=0.;hx=hy=0.;cl=0.;bk=0.;}
+  float un=px.y/900.,pd=pill(P)+(ns(P/un*.035)-.5)*3.2*un,pc=0.,rim=0.;vec2 pn=vec2(0.);if(nu>0&&ui>0.){pc=smoothstep(1.5*un,-1.5*un,pd)*ui;rim=exp(-pow((pd-1.*un)/(2.6*un),2.))*ui;pn=vec2(pill(P+vec2(1.5,0.))-pill(P-vec2(1.5,0.)),pill(P+vec2(0.,1.5))-pill(P-vec2(0.,1.5)))/3.;}
   vec2 n=vec2(hx,hy);vec2 q=cov(clamp(cu-n*vec2(.12,.09),0.,1.),asp);vec3 sharp=texture(pic,q).rgb,soft=textureLod(pic,q,4.2).rgb;
   // fog: the light behind it, scattered, plus fine grain of tiny droplets. Two faces, two layers
   float gr=ns(g*420.)*.6+ns(g*190.)*.4,cloud=ns(g*5.)*.6+ns(g*13.)*.4;
-  vec3 fog=mix(bl*1.08+.03,tint,milk*(.82+.36*cloud));float ed=min(min(u.x,1.-u.x)*asp,min(u.y,1.-u.y));fog=mix(fog*1.07,fog,smoothstep(0.,.16,ed));
+  vec3 fog=mix(bl*1.08+.03,tint,milk*(.82+.36*cloud));float ed=min(min(s.x,1.-s.x)*asp,min(s.y,1.-s.y));fog=mix(fog*1.07,fog,smoothstep(0.,.16,ed));
   vec3 one=mix(fog,soft*.74,.86),far=mix(fog,soft*.84,.58);// only my face wiped / only the far face wiped
   vec3 c=mix(mix(fog*(.93+.12*gr),far*(.95+.09*gr),bk),mix(one,sharp*.96,bk),cl);
   if(fg.z>0.){vec2 d=(g-fg.xy)/vec2(.026,.031);float k=exp(-dot(d,d));c=mix(c,c*vec3(.62,.5,.46)+vec3(.1,.03,.01),k*.85*fg.z*(1.-cl*.4));}
   c+=vec3(1.,.72,.4)*glow*exp(-dot(g-fg.xy,g-fg.xy)*60.);
   float sl=clamp(-n.x*.5-n.y*.9,-1.,1.);c+=sl>0.?vec3(1.,.97,.92)*pow(sl,1.6)*.75:vec3(sl*.28);
-  c*=mix(1.,.86,smoothstep(.05,0.,ed)*.7);o=vec4(c,1.);}`);
+  c=mix(c,texture(pic,cov(clamp(cu,0.,1.),asp)).rgb*.4,pc);{float k=dot(pn,vec2(-.45,-.9))*rim;c+=k>0.?vec3(1.,.98,.95)*k*.34:vec3(k*.26);}
+  if(off)c*=.8;c*=mix(1.,.86,smoothstep(.05,0.,ed)*.7);c=mix(c,mix(tint,vec3(1.),.35),white);o=vec4(c,1.);}`);
  const B=[];let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  const stamp=(m,a,b,r,s=1)=>{const u=st.u;gl.useProgram(st.p);gl.uniform2f(u.a,a[0],a[1]);gl.uniform2f(u.b,b[0],b[1]);gl.uniform1f(u.r,r);gl.uniform1f(u.s,s);gl.uniform1i(u.m,m);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);};
  const field=(fn,L=0)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,FW,FH);gl.bindVertexArray(va);gl.enable(gl.BLEND);gl.colorMask(L!==2,L!==2,L!==1,L!==1);fn();gl.colorMask(true,true,true,true);gl.disable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.bindFramebuffer(gl.FRAMEBUFFER,null);};
@@ -58,6 +60,6 @@ export function createGlass(cv,img){
     b.v+=((.05+b.r*22)*(.35+.65*Math.max(0,Math.sin(b.ph+b.y*38)))-b.v)*Math.min(1,dt*3);const d=Math.min(b.left,b.v*dt);b.left-=d;b.y+=d;b.x+=Math.sin(b.y*90+b.ph)*d*.13;if(b.y>1.02){B.splice(i,1);continue;}if(b.y-b.py>.003){mv.push([[b.px,b.py],[b.x,b.y],b.r*.62,b.L]);b.px=b.x;b.py=b.y;b.r*=.9985;}}
    for(const L of [1,2]){const v=mv.filter(m=>m[3]===L);if(v.length)field(()=>{maxB();for(const m of v)stamp(3,m[0],m[1],m[2]);},L);}},
   render(o){const W=cv.width,H=cv.height,u=main.u;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(main.p);gl.bindVertexArray(va);[F,T[o.side],T[o.side+'_b']].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1i(u.F,0);gl.uniform1i(u.pic,1);gl.uniform1i(u.blr,2);
-   gl.uniform2f(u.px,W,H);gl.uniform4f(u.pane,...o.pane);gl.uniform2f(u.vx,o.vx[0],o.vx[1]);gl.uniform1f(u.mir,o.side==='out'?1:0);gl.uniform1f(u.A,A);gl.uniform1f(u.glow,o.glow||0);gl.uniform1f(u.milk,o.side==='in'?.5:.47);gl.uniform3f(u.tint,...(o.side==='in'?[.68,.74,.82]:[.93,.86,.77]));const f=o.finger;gl.uniform3f(u.fg,f?f[0]:0,f?f[1]:0,f?f[2]:0);
-   const a=new Float32Array(MAXB*4);B.forEach((b,i)=>a.set([b.x,b.y,b.r,b.L===(o.side==='in'?1:2)?1:0],i*4));gl.uniform4fv(u.bd,a);gl.uniform1i(u.nb,B.length);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}};
+   gl.uniform2f(u.px,W,H);gl.uniform4f(u.pane,...o.pane);gl.uniform1f(u.mir,o.side==='out'?1:0);gl.uniform1f(u.A,A);gl.uniform1f(u.glow,o.glow||0);gl.uniform1f(u.milk,o.side==='in'?.5:.47);gl.uniform3f(u.tint,...(o.side==='in'?[.68,.74,.82]:[.93,.86,.77]));const f=o.finger;gl.uniform3f(u.fg,f?f[0]:0,f?f[1]:0,f?f[2]:0);
+   const a=new Float32Array(MAXB*4);B.forEach((b,i)=>a.set([b.x,b.y,b.r,b.L===(o.side==='in'?1:2)?1:0],i*4));gl.uniform4fv(u.bd,a);gl.uniform1i(u.nb,B.length);const U=o.ui||[];gl.uniform1i(u.nu,Math.min(MAXU,U.length));gl.uniform1f(u.ui,o.uiA==null?1:o.uiA);gl.uniform1f(u.white,o.white||0);const ua=new Float32Array(MAXU*4);U.slice(0,MAXU).forEach((v,i)=>ua.set(v,i*4));gl.uniform4fv(u.ub,ua);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}};
  api.reset();return api;}
