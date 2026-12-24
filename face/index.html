@@ -62,7 +62,7 @@ textarea{font:inherit;font-size:16px;font-weight:500;line-height:1.45;width:100%
 <section class="ov" id="title"><h1 id="tt"></h1><div class="menu"><button class="p" id="start" disabled></button><div class="row"><button id="addB"></button><button id="credB"></button></div><div id="langs" role="group" aria-label="Language"><button data-l="ko" lang="ko">한국어</button><button data-l="en" lang="en">English</button><button data-l="ja" lang="ja">日本語</button></div></div></section>
 <section class="ov sheet" id="sheet" hidden><div class="box" id="box"></div></section>
 <script type="module">
-import {createFace,HANDLES} from './face2d.js?v=3';import {UI,S} from './text.js?v=5';
+import {createFace,HANDLES} from './face2d.js?v=3';import {UI,S} from './text.js?v=6';
 const $=i=>document.getElementById(i),cv=$('c'),clamp=(a,b,c)=>Math.max(b,Math.min(c,a)),ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const q=new URLSearchParams(location.search).get('lang');let lang=UI[q]?q:store.get('face_lang','ko'),snd=store.get('face_snd',true);try{localStorage.removeItem('face_rec');}catch(e){}
