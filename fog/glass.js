@@ -1,6 +1,6 @@
 // A fogged pane of glass with fog on both faces. The state lives in one texture: R,G = clear, wet on the inside face; B,A = the same on the outside face.
 // Glass coordinates: x 0..GW, y 0..1 (down), as seen from inside the cafe. From outside the same pane is mirrored.
-export const GW=.75;const FW=900,FH=1200,MAXB=28;
+export const GW=.66;const FW=792,FH=1200,MAXB=28;
 export function createGlass(cv,img){
  const gl=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false});if(!gl)throw new Error('webgl2');
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
