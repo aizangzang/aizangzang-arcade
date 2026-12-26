@@ -28,6 +28,9 @@ function strand(o){const n=o.n||(o.len>.1?66:o.len>.02?26:14),st=[0,.0007/o.len,
 const S=(load,L)=>({load,w:1,hair:true,vs:L.map(strand)});
 function crumb(r){const g=new THREE.IcosahedronGeometry(r,1),a=g.attributes.position,m={};for(let i=0;i<a.count;i++){const k=[a.getX(i),a.getY(i),a.getZ(i)].map(v=>v.toFixed(5)).join();const f=m[k]||(m[k]=rr(.68,1.2));a.setXYZ(i,a.getX(i)*f*1.2,a.getY(i)*f*.72+r*.5,a.getZ(i)*f);}g.computeVertexNormals();g.deleteAttribute('uv');return g;}
 function dust(){const L=[],P=[];for(let i=0;i<13;i++){const p=hair(rr(.02,.036),7).map(q=>[q[0]*.8+rr(-.002,.002),q[1]*.8+rr(-.002,.002)]);P.push(p);const g=tube(p,.00028,.006);g.deleteAttribute('uv');L.push(g);}return {g:mergeGeometries(L),p:P};}
+// a bit of down out of a cushion: a bent quill with soft barbs
+function feather(len){const L=[],P=[],q=[];const add=(p,r,l)=>{const g=tube(p,r,l);g.deleteAttribute('uv');L.push(g);P.push(p);};for(let i=0;i<=8;i++){const t=i/8;q.push([(t-.5)*len,Math.sin(t*2.6)*len*.10]);}add(q,.00042,.0008);
+ for(let i=0;i<30;i++){const t=.12+.86*i/29,k=t*8,a=q[Math.floor(Math.min(7,k))],b=q[Math.min(8,Math.floor(Math.min(7,k))+1)],f=k-Math.floor(Math.min(7,k)),x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,w=len*.27*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.88)),.7)*rr(.75,1.1);for(const s of [-1,1])add([[x,z],[x+w*.35,z+s*w*.6],[x+w*.62,z+s*w]],.00034,.0035);}return {g:mergeGeometries(L),p:P};}
 const T=(k,load,w,vs)=>({k,load,w,vs});
 const thr=(p,r,l)=>{const g=tube(p,r,l);g.deleteAttribute('uv');return {g,p:[p],r};};
 export const KIND={
@@ -48,26 +51,32 @@ export const KIND={
  curl:S(2,[[.04,190,330,3.1],[.046,30,430,3.6],[.034,250,190,2.4]].map(([len,k,w,m])=>({len,n:52,r:.00047,k:t=>k*(1.25-.6*t),wave:[w,m],wob:14,root:.8,tip:.4,lift:.0045,ups:4,bulb:12,tone:t=>1+.6*t}))),
  // came in on someone's sweater
  cat:S(1.3,[.02,.028,.034].map((len,i)=>({len,r:.00025,k:26,wob:5,root:.4,tip:.04,lift:.003,tone:i===1?t=>t>.45&&t<.68?.22:1:t=>.85+.2*t}))),
+ // the visiting dog: long, soft, loosely waved
+ dog:S(1.5,[.034,.045,.058].map(len=>({len,r:.00027,k:12,wave:[62,1.7],wob:6,root:.5,tip:.05,lift:.004,ups:2}))),
+ feather:T('feather',2.2,2,[.036,.05].map(feather)),
  dust:T('dust',1,4,[0,1].map(()=>dust())),
  thread:T('thread',4,1,[.045,.06].map(l=>thr(hair(l,9),.0007,.002)))};
 export const COL={crumb:[0xd9a45c,0xc0803a,0xe9c88c,0xa9692c],dust:[0x8f8c89,0xa39f9b],thread:[0xd2493f,0x3a6fb5,0xe8b93a,0x3f8f6a],
- bob:[0x1d1512,0x2a1a12,0x35211a],short:[0x14110f,0x1c1613,0x271a13],dyed:[0xc9a472,0xa5482a,0xd5899b,0x7f93ad],gray:[0xd9d8d4,0xbdbcb8],beard:[0x15110f,0x15110f,0x211813,0x6d3a1f],brow:[0x2a1c14,0x1b1410],lash:[0x100d0c],nose:[0x17120f],pit:[0x2b1b12,0x20150f],leg:[0x3f2a1c,0x4d3524,0x2f2018],curl:[0x17110d,0x2a1810,0x3a2013],cat:[0xefe9df,0xd98a45,0xa9a49d]};
+ bob:[0x1d1512,0x2a1a12,0x35211a],short:[0x14110f,0x1c1613,0x271a13],dyed:[0xc9a472,0xa5482a,0xd5899b,0x7f93ad],gray:[0xd9d8d4,0xbdbcb8],beard:[0x15110f,0x15110f,0x211813,0x6d3a1f],brow:[0x2a1c14,0x1b1410],lash:[0x100d0c],nose:[0x17120f],pit:[0x2b1b12,0x20150f],leg:[0x3f2a1c,0x4d3524,0x2f2018],curl:[0x17110d,0x2a1810,0x3a2013],cat:[0xefe9df,0xd98a45,0xa9a49d],dog:[0xfbf7ee,0xf3ead9,0xe9dcc4],feather:[0xffffff,0xf6f3ec]};
 export const HAIRS=Object.keys(KIND).filter(k=>KIND[k].hair);
-const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V3=new THREE.Vector3(),S3=new THREE.Vector3(),CC=new THREE.Color();
+const M4=new THREE.Matrix4(),M4B=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V3=new THREE.Vector3(),S3=new THREE.Vector3(),CC=new THREE.Color();
 export function createDebris(scene,roll,cap=240){
  const sets=[];for(const k in KIND)KIND[k].vs.forEach((v,vi)=>{const crumbish=k==='crumb',opt={roughness:crumbish?.95:KIND[k].hair?.42:.55,color:0xffffff,vertexColors:!!v.vc};
   const a=new THREE.InstancedMesh(v.g,new THREE.MeshStandardMaterial(opt),cap),b=new THREE.InstancedMesh(v.g.clone(),wrapMaterial(new THREE.MeshStandardMaterial(opt),true),cap);
   const iS=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);iS.setUsage(THREE.DynamicDrawUsage);b.geometry.setAttribute('iS',iS);
-  for(const m of [a,b]){m.count=0;m.visible=false;m.frustumCulled=false;m.setColorAt(0,CC.set(0xffffff));m.instanceColor.setUsage(THREE.DynamicDrawUsage);}a.castShadow=crumbish||k==='dust';a.receiveShadow=true;scene.add(a);roll.add(b);sets.push({k,vi,a,b,iS,g:[],s:[]});});
+  for(const m of [a,b]){m.count=0;m.visible=false;m.frustumCulled=false;m.setColorAt(0,CC.set(0xffffff));m.instanceColor.setUsage(THREE.DynamicDrawUsage);}a.castShadow=crumbish||k==='dust'||k==='feather';a.receiveShadow=true;scene.add(a);roll.add(b);sets.push({k,vi,a,b,iS,g:[],s:[]});});
  const find=(k,vi)=>sets.find(s=>s.k===k&&s.vi===vi);
- const put=(S,i)=>{const d=S.g[i];Q.setFromEuler(E.set(d.tx||0,d.rot,d.tz||0));S.a.setMatrixAt(i,M4.compose(V3.set(d.x,d.y,d.z),Q,S3.setScalar(d.sc)));};
+ const AX=new THREE.Vector3();
+ // d: p position, n surface normal, t the way it points along the surface
+ const put=(S,i)=>{const d=S.g[i],c=d.sc;AX.crossVectors(d.t,d.n);M4.makeBasis(d.t,d.n,AX);if(d.tx){Q.setFromEuler(E.set(d.tx,0,d.tx*.6));M4.multiply(M4B.makeRotationFromQuaternion(Q));}M4.scale(S3.setScalar(c));M4.setPosition(d.p);S.a.setMatrixAt(i,M4);};
  const api={sets,items:[],
   add(d){const S=find(d.k,d.v);if(S.g.length>=cap)return null;d.S=S;d.i=S.g.length;S.g.push(d);put(S,d.i);S.a.setColorAt(d.i,CC.set(d.c));S.a.count=S.g.length;S.a.instanceMatrix.needsUpdate=S.a.instanceColor.needsUpdate=true;api.items.push(d);return d;},
-  move(d){put(d.S,d.i);d.S.a.instanceMatrix.needsUpdate=true;},
-  lift(d){const S=d.S,l=S.g.pop();if(l!==d){S.g[d.i]=l;l.i=d.i;put(S,l.i);S.a.setColorAt(l.i,CC.set(l.c));}S.a.count=S.g.length;S.a.instanceMatrix.needsUpdate=S.a.instanceColor.needsUpdate=true;api.items.splice(api.items.indexOf(d),1);},
+  move(d){if(!d.S)return;put(d.S,d.i);d.S.a.instanceMatrix.needsUpdate=true;},
+  lift(d){const S=d.S;if(!S)return;d.gone=true;const l=S.g.pop();if(l!==d){S.g[d.i]=l;l.i=d.i;put(S,l.i);S.a.setColorAt(l.i,CC.set(l.c));}S.a.count=S.g.length;S.a.instanceMatrix.needsUpdate=S.a.instanceColor.needsUpdate=true;api.items.splice(api.items.indexOf(d),1);},
   stick(d,u,s,rot){const S=d.S,n=S.s.length;if(n>=cap)return;S.s.push(d);d.u=u;d.s=s;d.r=rot;S.iS.setXYZW(n,u,s,rot,d.sc);S.b.setColorAt(n,CC.set(d.c));S.b.count=n+1;S.iS.needsUpdate=S.b.instanceColor.needsUpdate=true;},
+  direct(d,u,s,rot){d.S=find(d.k,d.v);api.stick(d,u,s,rot);},
   clearSheet(){const L=[];for(const S of sets){L.push(...S.s);S.s=[];S.b.count=0;}return L;},
-  reset(){for(const S of sets){S.g=[];S.s=[];S.a.count=S.b.count=0;}api.items=[];}};
+  reset(){for(const d of api.items)d.gone=true;for(const S of sets){S.g=[];S.s=[];S.a.count=S.b.count=0;}api.items=[];}};
  api.show=()=>{for(const S of sets){S.a.visible=S.a.count>0;S.b.visible=S.b.count>0;}};return api;}
 // one hair in short runs, so thickness and colour can change along it
 function strokeHair(x,v,c,f,min){const p=v.p[0],n=p.length,st=n>30?4:2;x.lineCap='round';x.lineJoin='round';if(CC.set(c).getHSL({}).l>.45){x.strokeStyle='rgba(70,60,50,.34)';x.lineWidth=2*(v.rad(.3)+min)*1.5;x.beginPath();for(const q of p){const r=f(q[0]+.0003,q[1]+.0003);x.lineTo(...r);}x.stroke();}
@@ -75,11 +84,11 @@ function strokeHair(x,v,c,f,min){const p=v.p[0],n=p.length,st=n>30?4:2;x.lineCap
 // a single specimen, scaled to fill a small box
 export function drawOne(x,w,h,k,c){const v=KIND[k].vs[KIND[k].vs.length-1];x.clearRect(0,0,w,h);x.save();x.translate(w/2,h/2);if(v.vc){let best=0,bw=0,bh=1;for(let a=0;a<3.14;a+=.1){const q=v.p[0].map(p=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)]),X=q.map(p=>p[0]),Y=q.map(p=>p[1]),W1=Math.max(...X)-Math.min(...X),H1=Math.max(...Y)-Math.min(...Y),z=Math.min(w*.86/W1,h*.78/H1);if(z>best){best=z;bw=a;bh=[(Math.max(...X)+Math.min(...X))/2,(Math.max(...Y)+Math.min(...Y))/2];}}
   const z=Math.min(best,h/.011);x.scale(z,z);strokeHair(x,v,c,(a,b)=>[a*Math.cos(bw)-b*Math.sin(bw)-bh[0],a*Math.sin(bw)+b*Math.cos(bw)-bh[1]],Math.max(0,1.3/z-v.rad(.35)));}
- else{const z=k==='crumb'?h/.016:Math.min(w,h)/(k==='dust'?.034:.05);x.translate(-w/2,-h/2);x.beginPath();x.rect(0,0,w,h);x.clip();x.translate(w/2,h/2);x.scale(z,z);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#'+CC.set(c).getHexString();if(k==='crumb'){for(const [a,b,q] of [[-.005,.001,.0036],[.004,-.001,.0046],[.011,.003,.0024]]){x.beginPath();for(let i=0;i<9;i++){const t=i/9*6.283,m=q*(.8+.3*Math.abs(Math.sin(i*2.7+q*999)));x.lineTo(a+Math.cos(t)*m*1.2,b+Math.sin(t)*m);}x.fill();}}else{x.lineWidth=k==='dust'?.0005:.0013;for(const p of v.p){x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));x.stroke();}}}
+ else{const z=k==='crumb'?h/.016:k==='feather'?w/.06:Math.min(w,h)/(k==='dust'?.034:.05);x.translate(-w/2,-h/2);x.beginPath();x.rect(0,0,w,h);x.clip();x.translate(w/2,h/2);x.scale(z,z);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle=k==='feather'?'#a9a398':'#'+CC.set(c).getHexString();if(k==='crumb'){for(const [a,b,q] of [[-.005,.001,.0036],[.004,-.001,.0046],[.011,.003,.0024]]){x.beginPath();for(let i=0;i<9;i++){const t=i/9*6.283,m=q*(.8+.3*Math.abs(Math.sin(i*2.7+q*999)));x.lineTo(a+Math.cos(t)*m*1.2,b+Math.sin(t)*m);}x.fill();}}else{x.lineWidth=k==='thread'?.0013:.0005;for(const p of v.p){x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));x.stroke();}}}
  x.restore();}
 // the sheet laid flat, as a picture. L: stuck items {k,v,u,s,r,sc,c}
 export function drawSheet(x,w,h,L,seedless){const k=w/C,kv=h/W;x.fillStyle='#f3f1ea';x.fillRect(0,0,w,h);x.strokeStyle='rgba(120,130,150,.13)';x.lineWidth=Math.max(1,w/300);for(let i=-h;i<w;i+=w/26){x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke();}
  for(const d of L){const v=KIND[d.k].vs[d.v],c='#'+new THREE.Color(d.c).getHexString();const far=v.p?.17:.01;for(const off of [-1,0,1]){const X=(d.s+off*C)*k;if(X<-far*k*d.sc||X>w+far*k*d.sc)continue;x.save();x.translate((d.s+off*C)*k,(d.u+W/2)*kv);x.scale(k*d.sc,kv*d.sc);const co=Math.cos(d.r),si=Math.sin(d.r);const f=(a,b)=>[a*si+b*co,a*co-b*si];
    if(d.k==='crumb'){x.fillStyle='rgba(60,40,20,.22)';x.beginPath();x.ellipse(.0008,.001,v.rad*1.15,v.rad,0,0,7);x.fill();x.fillStyle=c;x.beginPath();for(let i=0;i<9;i++){const a=i/9*6.283,r=v.rad*(.8+.35*Math.abs(Math.sin(i*2.7+d.r*5)));const p=f(Math.cos(a)*r*1.15,Math.sin(a)*r);i?x.lineTo(...p):x.moveTo(...p);}x.fill();}
-   else if(v.vc)strokeHair(x,v,d.c,f,.00012);else{x.strokeStyle=c;x.lineCap='round';x.lineJoin='round';x.lineWidth=d.k==='thread'?.0014:.0005;for(const p of v.p){x.beginPath();p.forEach((q,i)=>{const r=f(q[0],q[1]);i?x.lineTo(...r):x.moveTo(...r);});x.stroke();}}
+   else if(v.vc)strokeHair(x,v,d.c,f,.00012);else{x.strokeStyle=d.k==='feather'?'#b5afa4':c;x.lineCap='round';x.lineJoin='round';x.lineWidth=d.k==='thread'?.0014:.0005;for(const p of v.p){x.beginPath();p.forEach((q,i)=>{const r=f(q[0],q[1]);i?x.lineTo(...r):x.moveTo(...r);});x.stroke();}}
    x.restore();}}}
