@@ -4,7 +4,7 @@
 <meta name="description" content="당신은 돌돌이입니다. 바닥도 벽도 소파도, 굴러갈 수 있는 데는 다 갑니다.">
 <meta property="og:title" content="돌돌이 시뮬레이션"><meta property="og:description" content="당신은 돌돌이입니다. 바닥도 벽도 소파도, 굴러갈 수 있는 데는 다 갑니다."><meta property="og:image" content="https://aizangzang.github.io/aizangzang-arcade/roll/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
-@font-face{font-family:Rd;src:url(m/f_ko.woff2?v=2) format("woff2");font-display:block}@font-face{font-family:RdJ;src:url(m/f_ja.woff2?v=2) format("woff2");font-display:block}
+@font-face{font-family:Rd;src:url(m/f_ko.woff2?v=3) format("woff2");font-display:block}@font-face{font-family:RdJ;src:url(m/f_ja.woff2?v=3) format("woff2");font-display:block}
 :root{--ink:#22252e;--sheet:#f3f1ea;--blue:#2f55d4;--f:Rd,sans-serif;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}html[lang=ja]{--f:RdJ,"Hiragino Maru Gothic ProN",sans-serif}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#3a2f27;color:var(--ink);font-family:var(--f);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;word-break:keep-all}html[lang=ja] body{word-break:normal;line-break:strict}
@@ -34,4 +34,4 @@ html[lang=ja] #title h1{font-size:clamp(34px,10.4vw,60px)}#title h1{white-space:
 <section id="title"><div><h1 id="h1"></h1><p id="sub"></p></div><div class="menu"><button class="strip p" id="bA" disabled></button><div class="quiet"><button id="bAlb"></button><button id="bCred"></button></div><div class="quiet" id="langs" role="group" aria-label="Language"><button data-l="ko" lang="ko">한국어</button><button data-l="en" lang="en">English</button><button data-l="ja" lang="ja">日本語</button></div></div></section>
 <section id="play" hidden><div id="say" role="status"></div><button id="pz" aria-label="pause">❚❚</button><p id="me"></p><button id="bye" hidden></button><button id="cam"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 7h4l2-3h6l2 3h4v11H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span></span></button><button id="mini"><canvas width="396" height="237"></canvas><span></span></button></section>
 <section id="sheet" hidden><div class="box" id="box"></div></section><div id="fade"></div>
-<script type="module" src="./game.js?v=2"></script></body></html>
+<script type="module" src="./game.js?v=3"></script></body></html>
