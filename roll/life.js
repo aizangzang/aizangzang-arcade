@@ -1,6 +1,6 @@
 // Who is where, doing what. Someone gets up, walks over, sits or lies down, and stays there a while.
 import * as THREE from 'three';
-import {G,stand,walk,sofaTV,sofaEat,sofaPhone,sofaLie,sofaNap,bedEdge,bedProne,bedBack,bedSide,floorSit,floorAt,cuddle,TVP,TABLE} from './poses.js?v=3';
+import {G,stand,walk,sofaTV,sofaEat,sofaPhone,sofaLie,sofaNap,bedEdge,bedProne,bedBack,bedSide,floorSit,floorAt,cuddle,TVP,TABLE} from './poses.js?v=4';
 import {X0} from './world.js?v=6';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const std=o=>new THREE.MeshStandardMaterial(o);

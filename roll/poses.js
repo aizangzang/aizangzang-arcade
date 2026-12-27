@@ -50,7 +50,7 @@ export const bedBack=()=>(P,t,o)=>{const k=P.k,z=.06;o.pel.set(BX,BY+.06*k,z);o.
  L(o.fL,V(BX-.09*k,BY+.085,z+.46*k),V(-.12,1,.1),V(0,-.25,1),V(0,1,.25));L(o.fR,V(BX+.02+sw,BY+.36,z+.60*k),V(.35,1,0),V(sw*3,.55,.8),V(0,.8,-.5));phone(P,o,P.at('Head',0,.05,.42*k).add(V(0,-.02,.10)),'LR',t);};
 export const bedSide=(sleep=0)=>(P,t,o)=>{const k=P.k,z=.08,F=V(-1,.10,0);o.pel.set(BX,BY+.10*k,z);o.pq.copy(QB(V(0,.02,-1),F));o.ch.copy(QB(V(-.10,.10,-1),F));o.hd.copy(QB(V(-.16,.12,-1),V(-1,sleep?-.05:.02,.1)));P.torso(o);
  L(o.fL,V(BX-.10,BY+.06,z+.60*k),V(-1,0,-.1),V(-.35,0,.95),V(-.9,.3,-.2));L(o.fR,V(BX-.22,BY+.17,z+.50*k),V(-1,.1,-.25),V(-.35,-.1,.95),V(-.9,.35,-.2));const c=P.J.Head;
- if(sleep){o.ph.v=0;L(o.hL,V(c.x-.16,BY+.10,c.z+.02),V(-.6,-.3,.9),V(.35,.05,-.95),V(0,1,0),.2);L(o.hR,V(c.x-.24,BY+.12,c.z+.24),V(-.8,.3,.6),V(-.5,-.35,-.6),V(.1,-1,0),.4);}
+ if(sleep){o.ph.v=0;L(o.hL,V(c.x-.16,BY+.10,c.z+.02),V(-.6,-.3,.9),V(.35,.05,-.95),V(0,1,0),.2);L(o.hR,V(c.x-.20,BY+.088,c.z+.08),V(-.9,.25,.8),V(.25,.02,-.95),V(0,1,0),.25);}
  else{const p=V(c.x-.36*k,c.y-.03,c.z+.06);phone(P,o,p,'L',t);o.hL.k.set(-.3,-.6,1);L(o.hR,V(c.x-.12,BY+.13,c.z+.38),V(-.7,.6,.6),V(-.3,-.7,.5),V(.2,-1,0),.4);}};
 /* ---- on the floor by the low table (it stands at -1,-.05) ---- */
 export const floorAt=V(-.50,0,.02);
@@ -67,6 +67,8 @@ export const cuddle=(x,other)=>(P,t,o)=>{const k=P.k;o.ph.v=0;o.pel.set(x,SEAT+.
  L(o.hR,V(x-.17,SEAT+.20,-1.10),V(-.5,-.6,-.6),V(-.55,-.2,.8),V(.1,-1,0),.35);L(o.hL,V(x+.02,SEAT+.21,-1.08),V(1,-.4,-.3),V(-.8,-.1,.5),V(.1,-1,-.1),.35);};
 /* ---- passing gestures: laid over whatever they are doing ---- */
 export const G={
+ // half asleep: the head shifts on the pillow and settles again
+ nuzzle:(P,t,o,w)=>{o.hd.multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),.16*S(t*4.2)*w)).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),.12*S(t*2.6)*w));},
  head:(P,t,o,w)=>{const p=P.at('Head',-.075*P.k,.21*P.k,.0).add(V(.012*S(t*17),.012*C(t*17),0));o.hR.p.lerp(p,w);o.hR.k.lerp(V(-1,.4,-.2).applyQuaternion(o.ch),w);o.hR.d.lerp(V(.6,.45,-.5).applyQuaternion(o.hd),w).normalize();o.hR.n.lerp(V(.5,-.8,0).applyQuaternion(o.hd),w).normalize();},
  belly:(P,t,o,w)=>{const p=P.at('Spine',-.02,.03,.19*P.k).add(V(0,.03*S(t*11),0));o.hR.p.lerp(p,w);o.hR.k.lerp(V(-1,-.3,-.2).applyQuaternion(o.ch),w);o.hR.d.lerp(V(1,.1,.1).applyQuaternion(o.ch),w).normalize();o.hR.n.lerp(V(0,0,-1).applyQuaternion(o.ch),w).normalize();},
  bangs:(P,t,o,w)=>{const m=S(t*9)*.012;for(const a of 'LR'){const s=a==='L'?1:-1,p=P.at('Head',s*.035,.19*P.k+m*s,.14*P.k);const h=o['h'+a];h.p.lerp(p,w);h.k.lerp(V(s,-.2,.2).applyQuaternion(o.ch),w);h.d.lerp(V(-s*.35,.75,-.35).applyQuaternion(o.hd),w).normalize();h.n.lerp(V(-s*.5,0,-1).applyQuaternion(o.hd),w).normalize();}},

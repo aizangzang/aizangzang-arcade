@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {Person} from './people.js?v=3';
-import {Life,makeProps,G,TVP} from './life.js?v=3';
+import {Life,makeProps,G,TVP} from './life.js?v=4';
 import {R,W,C,NS,NU,U,KIND,COL,wrapMaterial,createDebris,drawSheet,drawOne,HAIRS} from './sticky.js?v=8';
 import {UI} from './text.js?v=6';
 import {GR,grimeUv,makeGrime,wipe,B,initBugs,resetBugs,bugsStep,bugsOff,picked} from './bugs.js?v=1';
@@ -188,7 +188,7 @@ function moveMe(dt){let tv=0,tw=0;const near=nearCaps(me.p);unbury(near);
   settle(near,2);const g=(me.p.x-_m.x)*me.f.x+(me.p.y-_m.y)*me.f.y+(me.p.z-_m.z)*me.f.z;go+=g;me.rho-=g/R;if(Math.abs(st)>1e-5){touch(Math.sign(st));if(me.p.y<R+PILE+.006&&me.n.y>.97)wipe(me,Math.abs(g));if(me.p.y<R+PILE+.006&&me.n.y>.97&&onRug(me.p.x,me.p.z)&&Math.abs(g)>1e-5)trackPaint();}}
  // what am I on?
  let c=null,cd=R+.012;for(const q of near){const e=capD(q,me.p.x,me.p.y,me.p.z);if(e<cd){cd=e;c=q;}}me.dog=!!(c&&c.dog);const person=c&&c.P;
- if(person&&!person.told){person.told=D.t;if(person.P.asleep){if(Math.random()<.5)person.P.gesture(G.head,2);}else{person.P.look.copy(me.p);person.P.lookT=2.4;}if(!person.P.asleep)if(!talk.length)say(person===own?T.onme[0]:T.onme[1],person!==own);}else if(person&&D.t-person.told>40)person.told=0;
+ if(person&&!person.told){person.told=D.t;if(person.P.asleep){person.P.gesture(G.nuzzle,2.2);}else{person.P.look.copy(me.p);person.P.lookT=2.4;}if(!person.P.asleep)if(!talk.length)say(person===own?T.onme[0]:T.onme[1],person!==own);}else if(person&&D.t-person.told>40)person.told=0;
  if(me.dog&&Math.abs(go)>.0004){D.fur=(D.fur||0)+Math.abs(go);if(!firsts.od){firsts.od=1;think(T.ondog,2.6);}while(D.fur>.011){D.fur-=.011;const u=rnd(-.07,.07),s=R*(Math.PI-me.rho)+rnd(-.005,.005);if(Math.random()<chance(u,s)){const d={k:'dog',v:Math.random()*3|0,sc:rnd(.8,1.2),c:pick(COL.dog)},r=rnd(0,6.28);DB.direct(d,u,mod(s,C),r);take(d,u,s,r);}}}
  if(!firsts.cl&&me.n.y<.5&&Math.abs(go)>0){firsts.cl=1;think(T.climb,2.4);}if(!firsts.ce&&me.n.y<-.8){firsts.ce=1;think(T.ceil,2.6);}}
 /* ---------- peeling ---------- */
