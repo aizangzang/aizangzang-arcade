@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const TAU=Math.PI*2,cv=document.getElementById('hc'),stage=document.getElementById('door'),$=id=>document.getElementById(id);
-const WHO=window.__who||[{f:'h0',bg:'#b9c6d2'}];
+const WHO=window.__who||[{f:'h0',bg:'#b9c6d2'},{f:'h8',bg:'#cdb8d6'}];
 let R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});}catch(e){stage.classList.add('nogl');}
 if(R){
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.1,30);
@@ -18,7 +18,7 @@ const mat=(m,own)=>{const n=new THREE.MeshStandardMaterial({map:m.map,roughness:
  s.fragmentShader='uniform float own;varying float vTurn;\n'+s.fragmentShader.replace('void main() {','void main() {if(floor((vTurn+3.14159265)/6.2831853)!=own)discard;');};return n;};
 const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
 const heads=WHO.map(()=>null),pend={};
-const get=i=>pend[i]||(pend[i]=L.loadAsync(`hub/${WHO[i].f}.glb?v=1`).then(g=>{let src;g.scene.traverse(o=>{if(o.isMesh)src=o;});src.updateWorldMatrix(true,false);const geo=src.geometry.clone().applyMatrix4(src.matrixWorld);src.material.map.anisotropy=8;
+const get=i=>pend[i]||(pend[i]=L.loadAsync(`hub/${WHO[i].f}.glb?v=2`).then(g=>{let src;g.scene.traverse(o=>{if(o.isMesh)src=o;});src.updateWorldMatrix(true,false);const geo=src.geometry.clone().applyMatrix4(src.matrixWorld);src.material.map.anisotropy=8;
  const mk=()=>{const own={value:0},me=new THREE.Mesh(geo,mat(src.material,own));me.frustumCulled=false;me.visible=false;scene.add(me);return {me,own};};heads[i]=[mk(),mk()];R.initTexture(src.material.map);return heads[i];}).catch(()=>null));
 let ang=0,vel=0,goal=0,tw=0,drag=null,moved=0,look=[0,0],lk=[0,0],last=0,seen=0,cur=-1,idle=0,on=true;
 // which person a full turn lands on: a shuffled order that never repeats the last one
