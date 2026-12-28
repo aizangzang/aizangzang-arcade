@@ -149,11 +149,11 @@ const wetness=v=>{skin.userData.U.wet.value=v;fur.userData.U.wet.value=v;};let c
 const cap=(()=>{let t;return s=>{const e=$('wa');e.textContent=s;e.className='';void e.offsetWidth;e.className='on';clearTimeout(t);t=setTimeout(()=>e.className='',1150);};})();
 const LINES=[[1.7,1.3,'나왔어요, 나왔어요!'],[3.9,1.9,'어머, 울음소리 좀 봐.'],[6.1,.8,'건강합니다.'],[7.9,1.9,'고생했어. 고생했어.'],[10.3,1.4,'태몽이 뭐였다고 했지?']],WA=[2.3,6.95,8.15,9.45,10.65,11.85];
 // ---------- the ones made before
-let saved=[],mine=0;const herd=makeHerd({kit,skin:makeSkin(sk),fur:makeFur(fur.userData.U.tH.value,small?8:12),painter,shells:small?8:12});
+let saved=[],mine=0,made=null;const herd=makeHerd({kit,skin:makeSkin(sk),fur:makeFur(fur.userData.U.tH.value,small?8:12),painter,shells:small?8:12});
 const record=()=>{const g=guess();return {id:mine||(mine=Date.now()),c:JSON.parse(snap()).c,parts:parts.map(p=>({k:p.k,b:p.b,m:p.m.toArray(),col:(p.o.userData.skinned||[]).map(m=>m.color.toArray())})),paint:packPaint(paint),n:g.n,w:wish,at:Z[0].at,falls:0,born:0};};
 const keepIt=r=>{const i=saved.findIndex(q=>q.id===r.id);i<0?saved.push(r):saved[i]=r;store.put(r);penN();};
 const penN=()=>{const n=saved.length;$('pb').hidden=!n;$('pb').innerHTML=`울타리 <b>${n}</b>`;$('cp').hidden=!n;};
-store.all().then(a=>{saved=a.concat(saved.filter(q=>!a.some(r=>r.id===q.id)));penN();});
+store.all().then(a=>{a=a.filter(r=>r.born||(store.del(r.id),0));saved=a.concat(saved.filter(q=>!a.some(r=>r.id===q.id)));penN();});
 // when there have been a few, they are waiting by the way out
 const crowd={a:[],q:[],start(){crowd.clear();const o=saved.filter(r=>r.id!==mine);if(o.length>=3)crowd.q=o.slice(-(small?7:10));crowd.n=0;},clear(){crowd.a.forEach(a=>a.dispose());crowd.a=[];crowd.q=[];},
  // one at a time, so nobody notices them arriving
@@ -175,10 +175,10 @@ const pen={a:[],on:0,from:'',yaw:-.62,yv:0,sel:null,at:new V3(),far:9,cap:small?
   if(!pts.size){pen.yaw+=pen.yv;pen.yv*=.93;if(!pen.sel)pen.yaw+=Math.sin(clock*.12)*dt*.03;}const p=innerWidth<innerHeight,s=pen.sel,H=s?s.H:1,full=(p?Math.max(penS.w*3.2,penS.d*3.6):Math.max(penS.w*2.0,penS.d*3.3))+3.4,want=s?Math.max(3.4,Math.max(H,s.wide*1.6)*(p?3.5:2.6)):full;if(!pen.far)pen.far=want*1.25;const k=Math.min(1,dt*2.6);pen.far+=(want-pen.far)*k;T1.set(s?s.x:0,s?H*(p?.36:.34):p?.2:-penS.d*.16,s?s.z:0);pen.at.lerp(T1,k);const el=s?.24:.52;pen.el=(pen.el??el)+(el-(pen.el??el))*k;cam.position.set(pen.at.x+Math.sin(pen.yaw)*Math.cos(pen.el)*pen.far,pen.at.y+Math.sin(pen.el)*pen.far,pen.at.z+Math.cos(pen.yaw)*Math.cos(pen.el)*pen.far);cam.lookAt(pen.at);cam.updateMatrixWorld();penS.part(s?cam.position:null);$('pn').hidden=!!s;
   if(s){s.G.updateMatrixWorld();hud.box(s.pts.map(q=>[q[0].clone().applyMatrix4(s.G.matrixWorld),q[1]*1.08]),6);hud.t-=dt;if(hud.t<0){hud.t=.3;hud.list([[s.rec.n,.93]]);}$('hs').textContent='';}}};
 $('pb').onclick=$('cp').onclick=()=>pen.open();$('px').onclick=()=>pen.close();
-const birth={start(){cry.open();draw3();{const r=record();keepIt(r);crowd.start();}cry.preload(['s/birth.mp3?v=3','s/sob.mp3?v=1',`s/d_${Z[0].k}.mp3?v=1`]);cry.thump(70,1,.2);zoom(1);$('stamp').className='on';$('ui').hidden=true;$('say').className='';mode='wait';setTimeout(()=>wipe($('mos'),Z[0].px,()=>{$('stamp').className='';birth.enter();}),1000);},
+const birth={start(){cry.open();draw3();made=record();crowd.start();cry.preload(['s/birth.mp3?v=3','s/sob.mp3?v=1',`s/d_${Z[0].k}.mp3?v=1`]);cry.thump(70,1,.2);zoom(1);$('stamp').className='on';$('ui').hidden=true;$('say').className='';mode='wait';setTimeout(()=>wipe($('mos'),Z[0].px,()=>{$('stamp').className='';birth.enter();}),1000);},
  enter(){mode='walk';$('bg').hidden=true;out.add(who);who.position.set(0,0,0);who.rotation.set(0,0,0);who.scale.setScalar(1);rest();hud.q=null;life=makeLife(body);life.onFall=()=>{cry.thump(58,.5,.16);};life.place(new V3(0,0,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2,.2,0)));life.strength=.02;skin.userData.U.pink.value=.75;zone(0);walk.start();size();},
  // light first, then sound, then people
- end(){mode='born';{const r=saved.find(q=>q.id===mine);if(r){r.born=1;r.falls=life.falls;delete r.img;keepIt(r);}}birth.t=0;birth.i=0;birth.j=0;birth.said=0;$('msg').className='';$('fade').className='birth on';$('light').hidden=false;$('hud').hidden=true;cry.thump(42,1,.6);cry.music({},2.2);cry.play('s/birth.mp3?v=3');},
+ end(){mode='born';if(made){made.born=1;made.falls=life.falls;keepIt(made);}birth.t=0;birth.i=0;birth.j=0;birth.said=0;$('msg').className='';$('fade').className='birth on';$('light').hidden=false;$('hud').hidden=true;cry.thump(42,1,.6);cry.music({},2.2);cry.play('s/birth.mp3?v=3');},
  step(dt){birth.t+=dt;const t=birth.t;while(birth.j<WA.length&&t>=WA[birth.j]){birth.j++;cap('응애');}if(t>12.6&&!birth.said){birth.said=1;cry.play(`s/d_${Z[0].k}.mp3?v=1`);LINES[5]=[0,6,Z[0].say];}
   while(birth.i<LINES.length&&t>=LINES[birth.i][0]){const l=LINES[birth.i++];$('voice').textContent=l[2];$('voice').className='on';clearTimeout(birth.h);birth.h=setTimeout(()=>$('voice').className='',l[1]*1000+500);}
   if(t>20.4&&!birth.done){birth.done=1;$('voice').className='';card();}}};
@@ -188,7 +188,7 @@ const walk={on:0,busy:0,start(){walk.t=0;walk.d=0;walk.shot=null;walk.still=0;wa
  step(dt){walk.t+=dt;const s=life;
   // nobody is made to go. If he does not, the place goes dark around him, and that is all there is
   if(walk.gone){s.go=0;s.strength=Math.max(.02,s.strength-dt*.3);return;}
-  walk.still=walk.on?Math.max(0,walk.still-dt*9):walk.still+dt;const dk=ss((walk.still-13)/11);$('dark').style.opacity=dk;cry.muffle(dk);if(walk.still>13)$('msg').className='';if(walk.still>24.5){walk.gone=1;walk.on=0;$('hud').hidden=true;cry.music({},3);{const r=saved.find(q=>q.id===mine);if(r){r.falls=s.falls;keepIt(r);}}cry.play('s/sob.mp3?v=1');setTimeout(()=>{$('dark').className='end';setTimeout(()=>location.reload(),2600);},31500);return;}
+  walk.still=walk.on?Math.max(0,walk.still-dt*9):walk.still+dt;const dk=ss((walk.still-13)/11);$('dark').style.opacity=dk;cry.muffle(dk);if(walk.still>13)$('msg').className='';if(walk.still>24.5){walk.gone=1;walk.on=0;$('hud').hidden=true;cry.music({},3);cry.play('s/sob.mp3?v=1');setTimeout(()=>{$('dark').className='end';setTimeout(()=>location.reload(),2600);},31500);return;}
 s.strength=Math.min(1,.03+walk.t*.055+(s.down>.4?.25:0));s.go+=((walk.on&&s.up>.45?1:0)-s.go)*dt*3;s.slip=1;
   // it wants to go on; a finger to either side bends the way, but never far from the path
   const nw=!!Z[zi].cam,home=Math.max(-.9,Math.min(.9,-s.c.z*(nw?1.3:.34)));if(nw){const o=Math.abs(s.c.z)-.42;if(o>0){const k=Math.sign(s.c.z)*o*Math.min(1,dt*5);for(const p of s.P)p.x.z-=k;}}s.head.set(1,0,(walk.on?walk.turn||0:0)*(nw?.3:lastZ()&&s.c.x>7?.3:1)+home*(Math.abs(s.c.z)>2?1.2:.5)).normalize();wetness(Math.max(0,.5-walk.t*.02));
