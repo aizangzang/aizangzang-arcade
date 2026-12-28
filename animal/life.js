@@ -19,7 +19,9 @@ export function makeLife(body){
    for(const l of L){const id=l.n[0];for(let k=1;k<NL;k++){const p=P[l.n[k]],f=k/(NL-1),t=p.t;const rx=P[id].g.x,ry=P[id].g.y;if(l.leg){const s=Math.sin(S.phase+l.ph),cs=Math.cos(S.phase+l.ph),A=.40*S.go*ss((str-.3)*2),th=s*A*f+ (1-str)*.16*Math.sin(tm*17+l.ph*3+k)*(str>.05?1:.4),x=t.x-rx,y=t.y-ry,co=Math.cos(th),si=Math.sin(th);t.x=rx+x*co-y*si;t.y=ry+x*si+y*co;const lift=Math.max(0,cs)*S.go*l.len*.26*f;t.y+=lift;t.x+=lift*.25*Math.sin(f*3.14);const weak=(1-ss(str*1.4))*.62+(S.buckle>0&&S.bl===l?.95:0);t.y+=(ry-t.y)*weak*f;t.x-=weak*.22*Math.sin(f*3.14)*l.len;}
      else{const y=.05+.10*S.go+.16*S.wild;t.z+=Math.sin(tm*2.3+l.x*4)*y*f*f*(Math.abs(l.z)<.1?1.2:.5);t.y+=Math.sin(tm*3.1+l.x*3+S.phase*.5)*y*.7*f*f;}
      if(S.wild>0){t.y+=Math.sin(tm*19+l.ph*2+l.x*9)*.09*S.wild*f;t.x+=Math.cos(tm*16+l.z*9+l.x*3)*.08*S.wild*f;}}}
-   if(!legs.length&&S.go>0){const u=Math.sin(tm*7);for(const p of P)if(p.b)p.t.y+=u*.12*p.t.x;}
+   if(!legs.length&&S.go>.3){const u=Math.sin(tm*7);for(const p of P)if(p.b)p.t.y+=u*.12*p.t.x;
+    // no legs: gather, and throw the whole of himself forward a little
+    S.hop=(S.hop===undefined?.4:S.hop)-dt;if(S.hop<0){S.hop=.85+Math.random()*.35;const g=.75+Math.random()*.4;for(const p of P){p.v.x+=S.head.x*1.5*g;p.v.z+=S.head.z*1.5*g;p.v.y+=1.9*g*(1+.25*p.g.x);}}}
    for(let it=0;it<n;it++){
     for(const p of P){p.o.copy(p.x);p.v.y-=15*h;p.x.addScaledVector(p.v,h);}
     c.set(0,0,0);for(const p of P)c.addScaledVector(p.x,p.m);c.multiplyScalar(1/M);t2.set(0,0,0);for(const p of P)t2.addScaledVector(p.t,p.m);t2.multiplyScalar(1/M);
