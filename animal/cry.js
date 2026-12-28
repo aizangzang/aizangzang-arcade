@@ -1,8 +1,14 @@
-// 응애. Two breaths through a very small throat, made here; bigger bodies cry lower.
-let C=null,B=null,V=null,S=null;
-const make=ctx=>{const sr=22050,N=sr*1.32|0,b=ctx.createBuffer(1,N,sr),d=b.getChannelData(0);let ph=0,jit=0,n1=0;const F=[[0,300,900,2700],[.20,340,1000,2800],[.27,980,1750,3300],[.75,1080,1800,3400],[1.15,820,1500,3200]],at=(t,k)=>{for(let i=1;i<F.length;i++)if(t<F[i][0]){const a=F[i-1],c=F[i],u=(t-a[0])/(c[0]-a[0]);return a[k]+(c[k]-a[k])*u;}return F[F.length-1][k];};
- for(let i=0;i<N;i++){const t=i/sr;if(i%60===0)jit=jit*.8+(Math.random()-.5)*.012;const f0=(t<.22?395+t*260:452+150*Math.sin(Math.min(1,(t-.22)/.62)*3.0)-55*Math.max(0,t-.8))*(1+jit+.012*Math.sin(t*41));ph+=f0/sr;const env=(t<.03?t/.03:1)*(t<.2?.42:t<.27?.42+.58*(t-.2)/.07:1)*Math.min(1,Math.max(0,(1.24-t)/.22));let s=0;const f1=at(t,1),f2=at(t,2),f3=at(t,3);for(let k=1;k<=15;k++){const f=f0*k;if(f>9000)break;const g=1/(1+((f-f1)/170)**2)+.55/(1+((f-f2)/220)**2)+.34/(1+((f-f3)/340)**2)+.05/k;s+=g*Math.sin(6.28318*ph*k+k*k*.4);}const rough=t>.3?1-.28*Math.max(0,Math.sin(6.28318*ph*.5)):1;n1=n1*.6+(Math.random()-.5)*.4;d[i]=Math.tanh((s*rough*.9+n1*.10*(t>.25?1:.3))*env*1.1)*.62;}return b;};
-export const cry={open(){try{C=C||new(window.AudioContext||window.webkitAudioContext)();if(C.state==='suspended')C.resume();B=B||make(C);}catch(e){}},
- wail(rate=1,vol=.8){if(!C||!B)return 0;const s=C.createBufferSource(),g=C.createGain(),f=C.createBiquadFilter();s.buffer=B;s.playbackRate.value=rate*(.97+Math.random()*.06);f.type='lowpass';f.frequency.value=6500;g.gain.value=vol;s.connect(f).connect(g).connect(C.destination);s.start();return 1.32/rate;},
- thump(f=62,v=.7,len=.22){if(!C)return;const o=C.createOscillator(),g=C.createGain(),t=C.currentTime;o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+.06);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(C.destination);o.start(t);o.stop(t+len+.02);},
- load(u){fetch(u).then(r=>r.arrayBuffer()).then(b=>C.decodeAudioData(b,x=>{V=x;})).catch(()=>{});},room(){if(!C||!V)return;const s=C.createBufferSource();s.buffer=V;s.connect(C.destination);s.start();S=s;}};
+// Everything that is heard. Music is five loops of one length, so any mix of them holds together.
+let C=null,M=null,F=null,on=true;const B={},L={},G={},wait={};
+const get=u=>B[u]||(wait[u]=wait[u]||fetch(u).then(r=>r.arrayBuffer()).then(b=>new Promise((y,n)=>C.decodeAudioData(b,y,n))).then(b=>B[u]=b).catch(()=>{delete wait[u];}));
+let want={},t0=0;
+export const cry={
+ open(){try{if(!C){C=new(window.AudioContext||window.webkitAudioContext)();M=C.createGain();F=C.createBiquadFilter();F.type='lowpass';F.frequency.value=14000;M.gain.value=on?1:0;F.connect(M).connect(C.destination);t0=C.currentTime+.1;}if(C.state==='suspended')C.resume();}catch(e){}},
+ // {pad:.8,bell:1…}: which layers, how loud, how long to get there
+ async music(mix,sec=4){want=mix;if(!C)return;for(const k of new Set([...Object.keys(mix),...Object.keys(G)])){if(!G[k]){const b=await get(`s/bgm_${k}.mp3?v=1`);if(!b||G[k])continue;const s=C.createBufferSource(),g=C.createGain();s.buffer=b;s.loop=true;s.loopStart=1;s.loopEnd=49;g.gain.value=0;s.connect(g).connect(F);s.start(0,1+((C.currentTime-t0)%48+48)%48);G[k]=g;}const v=(want[k]||0)*.85,g=G[k].gain,n=C.currentTime;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(v,n+sec);}},
+ // as if a door were closing on it
+ muffle(k){if(F)F.frequency.setTargetAtTime(14000*Math.pow(.018,k),C.currentTime,.25);},
+ toggle(){on=!on;if(M)M.gain.setTargetAtTime(on?1:0,C.currentTime,.15);return on;},
+ preload(a){if(C)a.forEach(get);},
+ async play(u,v=1){if(!C)return;const b=await get(u);if(!b)return;const s=C.createBufferSource(),g=C.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(C.destination);s.start();return s;},
+ thump(f=62,v=.7,len=.22){if(!C)return;const o=C.createOscillator(),g=C.createGain(),t=C.currentTime;o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+.06);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(C.destination);o.start(t);o.stop(t+len+.02);}};
