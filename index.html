@@ -65,9 +65,24 @@ footer{text-align:center;display:grid;gap:8px;color:var(--muted);font-size:13px;
 .mail{-webkit-user-select:text;user-select:text;color:var(--ink);font-weight:700}
 .copy{font-family:var(--display);font-size:13px;border:2px solid #000;background:var(--panel);color:var(--ink);padding:3px 10px;cursor:pointer;margin-left:6px}
 .copy:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.coin{animation:none}.cart{transition:none}}
+
+/* the door: one head on an ID-photo backdrop; the list waits behind a button */
+#door{position:fixed;inset:0;overflow:hidden;background:var(--door,#b9c6d2);transition:background .5s;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;color:#15161a;outline:none}#door:active{cursor:grabbing}#door:focus-visible{box-shadow:inset 0 0 0 4px #15161a}
+#hc{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}#door.ready #hc{opacity:1}
+#door b{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 7vh);text-align:center;font-family:var(--display);font-weight:400;font-size:min(35vw,46vh);line-height:.86;color:#fff;white-space:nowrap;letter-spacing:-.02em}
+#ig{position:absolute;left:18px;top:calc(env(safe-area-inset-top,0px) + 16px);font-weight:800;font-size:15px;color:inherit;text-decoration:none}#ig:hover{text-decoration:underline}
+#foot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);display:grid;justify-items:center;gap:14px;pointer-events:none}#hint{font-size:15px;font-weight:700;background:rgba(255,255,255,.82);padding:5px 12px;transition:opacity .4s}#hint.off{opacity:0}
+#openl{pointer-events:auto;font-family:var(--display);font-size:24px;padding:13px 30px 14px;background:#15161a;color:#fff;border:0;cursor:pointer}#openl:hover{background:#ff3d2e}#openl:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#sheet{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;background:#12101a;visibility:hidden;transform:translateY(100%);transition:transform .42s cubic-bezier(.2,.8,.2,1),visibility 0s .42s;z-index:5}.open #sheet{visibility:visible;transform:none;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+#closel{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:3;font-family:var(--display);font-size:16px;padding:8px 14px;background:#fff;color:#15161a;border:0;cursor:pointer}#closel:hover{background:#ff3d2e;color:#fff}
+body{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.coin{animation:none}#sheet{transition:none!important}.cart{transition:none}}
 </style>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<div id="door" tabindex="0" role="button" aria-label="얼굴. 누르면 다른 사람으로 바뀝니다"><b aria-hidden="true">오락실</b><canvas id="hc" aria-hidden="true"></canvas><a id="ig" href="https://www.instagram.com/aizangzang/" target="_blank" rel="noopener">@aizangzang</a>
+<div id="foot"><span id="hint">얼굴을 누르거나 돌려 보세요</span><button id="openl" type="button">게임 목록</button></div></div>
+<div id="sheet"><button id="closel" type="button">닫기</button>
 <div class="wrap">
   <header>
     <div class="coin">INSERT COIN</div>
@@ -243,7 +258,7 @@ footer{text-align:center;display:grid;gap:8px;color:var(--muted);font-size:13px;
     <div>새 게임은 인스타 릴스로 먼저 공개돼요.</div>
     <div style="font-size:11px;opacity:.6">마지막 업데이트 2026.12.23</div>
   </footer>
-</div>
+</div></div>
 <script>
 document.getElementById('copy').addEventListener('click',e=>{const b=e.currentTarget,t=document.getElementById('mail').textContent;
   const done=()=>{b.textContent='복사됨';setTimeout(()=>b.textContent='복사',1500);};
@@ -265,5 +280,11 @@ document.getElementById('copy').addEventListener('click',e=>{const b=e.currentTa
   render();
   fetch('/api/plays').then(r=>r.ok?r.json():Promise.reject()).then(j=>{counts=j;render();}).catch(()=>{document.getElementById('sinfo').textContent=mode==='pop'?'집계 준비 중 · 새 게임부터 표시':'새 게임부터';});})();
 </script>
-
+<script>
+(()=>{const b=document.body,sh=document.getElementById('sheet'),d=document.getElementById('door');const set=o=>{b.classList.toggle('open',o);d.inert=o;if(o)document.getElementById('closel').focus({preventScroll:true});};
+const read=()=>set(location.hash==='#games');addEventListener('hashchange',read);read();
+document.getElementById('openl').onclick=()=>{location.hash='games';};document.getElementById('closel').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);set(false);};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&b.classList.contains('open'))document.getElementById('closel').click();});})();
+</script>
+<script type="module" src="hub/head.js?v=3"></script>
 </body></html>

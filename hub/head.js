@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const TAU=Math.PI*2,cv=document.getElementById('hc'),stage=document.getElementById('door'),$=id=>document.getElementById(id);
-const WHO=window.__who||[{f:'h0',bg:'#b9c6d2'},{f:'h8',bg:'#cdb8d6'}];
+const WHO=window.__who||[{f:'h0',bg:'#b9c6d2'},{f:'h1',bg:'#d9b9b0'},{f:'h2',bg:'#c9cfc0'},{f:'h3',bg:'#c3d0da'},{f:'h4',bg:'#f0d9a0'},{f:'h5',bg:'#d6c9ac'},{f:'h6',bg:'#b4bccb'},{f:'h7',bg:'#c4cbb0'},{f:'h8',bg:'#cdb8d6'}];
 let R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});}catch(e){stage.classList.add('nogl');}
 if(R){
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.1,30);
@@ -18,11 +18,11 @@ const mat=(m,own)=>{const n=new THREE.MeshStandardMaterial({map:m.map,roughness:
  s.fragmentShader='uniform float own;varying float vTurn;\n'+s.fragmentShader.replace('void main() {','void main() {if(floor((vTurn+3.14159265)/6.2831853)!=own)discard;');};return n;};
 const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
 const heads=WHO.map(()=>null),pend={};
-const get=i=>pend[i]||(pend[i]=L.loadAsync(`hub/${WHO[i].f}.glb?v=2`).then(g=>{let src;g.scene.traverse(o=>{if(o.isMesh)src=o;});src.updateWorldMatrix(true,false);const geo=src.geometry.clone().applyMatrix4(src.matrixWorld);src.material.map.anisotropy=8;
+const get=i=>pend[i]||(pend[i]=L.loadAsync(`hub/${WHO[i].f}.glb?v=3`).then(g=>{let src;g.scene.traverse(o=>{if(o.isMesh)src=o;});src.updateWorldMatrix(true,false);const geo=src.geometry.clone().applyMatrix4(src.matrixWorld);src.material.map.anisotropy=8;
  const mk=()=>{const own={value:0},me=new THREE.Mesh(geo,mat(src.material,own));me.frustumCulled=false;me.visible=false;scene.add(me);return {me,own};};heads[i]=[mk(),mk()];R.initTexture(src.material.map);return heads[i];}).catch(()=>null));
 let ang=0,vel=0,goal=0,tw=0,drag=null,moved=0,look=[0,0],lk=[0,0],last=0,seen=0,cur=-1,idle=0,on=true;
 // which person a full turn lands on: a shuffled order that never repeats the last one
-const order=[0];const at=k=>{const n=WHO.length;while(order.length<=Math.abs(k)){if(n<2){order.push(0);continue;}const back=order.slice(-Math.min(n-1,order.length));const c=[...Array(n).keys()].filter(i=>!back.includes(i)&&heads[i]!==null||(!back.includes(i)&&!heads.some((h,j)=>h&&!back.includes(j))));order.push(c[Math.random()*c.length|0]??((order.at(-1)+1)%n));}return order[Math.abs(k)];};
+const first=Math.random()*WHO.length|0,order=[first];const at=k=>{const n=WHO.length;while(order.length<=Math.abs(k)){const last=order.at(-1),back=order.slice(-(n-1)),ok=[...Array(n).keys()].filter(i=>heads[i]&&i!==last),c=ok.filter(i=>!back.includes(i));const p=c.length?c:ok.length?ok:[last];order.push(p[Math.random()*p.length|0]);}return order[Math.abs(k)];};
 function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;const fit=Math.max(1,.7/(w/h)),dy=fit>1?.16:-.05;cam.position.set(0,dy+.07,6.4*fit);cam.lookAt(0,dy,0);cam.updateProjectionMatrix();}
 addEventListener('resize',size);size();
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;drag=[e.clientX,e.clientY,performance.now(),0];moved=0;idle=0;try{stage.setPointerCapture(e.pointerId);}catch(_){}});
@@ -39,6 +39,6 @@ function step(dt){if(!drag){const k=30,c=8.2;vel+=((goal-ang)*k-vel*c)*dt;ang+=v
  const m=at(Math.floor((U.ang.value+Math.PI)/TAU));if(m!==cur){cur=m;stage.style.setProperty('--door',WHO[m].bg);}}
 function loop(t){requestAnimationFrame(loop);if(!on||window.__hold)return;const dt=Math.min(.033,(t-last)/1000||0);last=t;step(dt);R.render(scene,cam);}
 new IntersectionObserver(e=>{on=e[0].isIntersecting;}).observe(stage);
-get(0).then(()=>{stage.classList.add('ready');(async()=>{for(let i=1;i<WHO.length;i++)await get(i);})();});requestAnimationFrame(loop);
+get(first).then(()=>{stage.classList.add('ready');(async()=>{for(let i=1;i<WHO.length;i++)await get((first+i)%WHO.length);})();});requestAnimationFrame(loop);
 window.__h={step,draw:()=>R.render(scene,cam),tap:()=>{drag=[0,0,0];moved=0;up();},set(a,t){ang=a;goal=a;vel=0;tw=t;},heads,get,U,size};
 }
