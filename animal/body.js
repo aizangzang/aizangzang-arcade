@@ -1,11 +1,11 @@
 // A lump of flesh that remembers how it was pulled: thick strings of radii melted together, meshed again every time you touch it.
 import * as THREE from 'three';
 export const NL=5;                               // joints in a limb
-const S2=1.7*1.7,ISO=(1-1/S2)**2,H=.034,LO=[-2.3,-2.1,-1.7],DIM=[136,124,101],MAXV=42000,MAXI=250000;
+const S2=1.7*1.7,ISO=(1-1/S2)**2,LO=[-2.3,-2.1,-1.7],MAXV=42000,MAXI=250000;
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
 const cr=(a,b,c,d,t)=>{const t2=t*t,t3=t2*t;return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t2+(3*b-a-3*c+d)*t3);};
 /* chain: {p:[[x,y,z]…], r:[…], mir:index|-1} */
-export function makeBody(){
+export function makeBody(H=.034){const DIM=H===.034?[136,124,101]:[4.6,4.2,3.4].map(v=>Math.ceil(v/H)+1);
  const F=new Float32Array(DIM[0]*DIM[1]*DIM[2]),nx=DIM[0],nxy=DIM[0]*DIM[1],chains=[],hitS=[0,0];
  const pos=new Float32Array(MAXV*3),nor=new Float32Array(MAXV*3),col=new Float32Array(MAXV*3),fur=new Float32Array(MAXV),si=new Uint16Array(MAXV*4),sw=new Float32Array(MAXV*4),idx=new Uint32Array(MAXI),cellV=new Int32Array(F.length).fill(-1);
  const g=new THREE.BufferGeometry(),at=(n,a,s)=>{const b=new THREE.BufferAttribute(a,s);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,b);return b;};

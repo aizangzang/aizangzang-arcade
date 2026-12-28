@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {solid} from './body.js?v=2';
+import {solid} from './body.js?v=3';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const tile=(n,fn,srgb)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
 // r: pore/crease height, g: blotch, b: fine veins
