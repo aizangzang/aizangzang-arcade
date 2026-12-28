@@ -96,7 +96,6 @@ const pickC=i=>{hair.c=COL[i].slice(1);$('cols').querySelectorAll('button').forE
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>whole(b.dataset.w));$('sym').onclick=()=>{sym=!sym;$('sym').setAttribute('aria-pressed',sym);$('sym').lastElementChild.textContent=sym?'켜짐':'꺼짐';};$('undo').onclick=()=>{const h=hist.pop();if(h)load(h[0],h[1]);};
 $('go').onclick=()=>{if(body.chains.length<2&&!parts.length){say('아직 살덩이입니다. 이대로 나가시겠어요?');if(!once.lump){once.lump=1;return;}}birth.start();};
 // ---------- the form
-const chips=['기린','강아지','호랑이','토끼','오리','말'];$('chips').innerHTML=chips.map(c=>`<button type="button">${c}</button>`).join('');$('chips').onclick=e=>{if(e.target.tagName==='BUTTON')$('want').value=e.target.textContent;};
 $('snd').onclick=()=>{cry.open();const o=cry.toggle();$('snd').textContent=o?'소리 끄기':'소리 켜기';};
 $('form').onsubmit=e=>{e.preventDefault();cry.open();cry.music({office:.75,bell:.25},5);wish=$('want').value.trim()||'미정';cry.thump(90,.8,.12);$('form').classList.add('ok');setTimeout(()=>{$('form').hidden=true;$('ui').hidden=false;mode='make';say(`${wish}, 접수했습니다. 만들어 주세요.`,3200);},520);};
 // ---------- outside
