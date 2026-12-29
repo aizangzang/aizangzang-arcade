@@ -7,9 +7,9 @@ const cr=(a,b,c,d,t)=>{const t2=t*t,t3=t2*t;return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-
 /* chain: {p:[[x,y,z]…], r:[…], mir:index|-1} */
 export function makeBody(H=.034){const DIM=H===.034?[136,124,101]:[4.6,4.2,3.4].map(v=>Math.ceil(v/H)+1);
  const F=new Float32Array(DIM[0]*DIM[1]*DIM[2]),nx=DIM[0],nxy=DIM[0]*DIM[1],chains=[],hitS=[0,0];
- const pos=new Float32Array(MAXV*3),nor=new Float32Array(MAXV*3),col=new Float32Array(MAXV*3),fur=new Float32Array(MAXV),si=new Uint16Array(MAXV*4),sw=new Float32Array(MAXV*4),idx=new Uint32Array(MAXI),cellV=new Int32Array(F.length).fill(-1);
+ const pos=new Float32Array(MAXV*3),nor=new Float32Array(MAXV*3),col=new Float32Array(MAXV*3),fur=new Float32Array(MAXV),si=new Uint16Array(MAXV*4),sw=new Float32Array(MAXV*4),idx=new Uint32Array(MAXI),cellV=new Int32Array(F.length).fill(-1),an=new Float32Array(MAXV),bare=new Float32Array(MAXV);
  const g=new THREE.BufferGeometry(),at=(n,a,s)=>{const b=new THREE.BufferAttribute(a,s);b.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,b);return b;};
- const A={p:at('position',pos,3),n:at('normal',nor,3),c:at('color',col,3),f:at('fur',fur,1),i:at('skinIndex',si,4),w:at('skinWeight',sw,4)};g.setIndex(new THREE.BufferAttribute(idx,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),4);
+ const A={p:at('position',pos,3),n:at('normal',nor,3),c:at('color',col,3),f:at('fur',fur,1),i:at('skinIndex',si,4),w:at('skinWeight',sw,4),b:at('an',an,1)};g.setIndex(new THREE.BufferAttribute(idx,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),4);
  // resample a chain into short segments
  const seg=c=>{const n=c.p.length,M=c.body?3:3,o=[];for(let i=0;i<n-1;i++){const a=c.p[Math.max(0,i-1)],b=c.p[i],d=c.p[i+1],e=c.p[Math.min(n-1,i+2)];for(let k=0;k<M;k++){const t=k/M;o.push([cr(a[0],b[0],d[0],e[0],t),cr(a[1],b[1],d[1],e[1],t),cr(a[2],b[2],d[2],e[2],t),c.r[i]+(c.r[i+1]-c.r[i])*t]);}}o.push([...c.p[n-1],c.r[n-1]]);
   const m=o.length-1,f=new Float32Array(m*8);let bb=[9,9,9,-9,-9,-9];for(let i=0;i<m;i++){const a=o[i],b=o[i+1],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];f.set([a[0],a[1],a[2],dx,dy,dz,a[3],b[3]-a[3]],i*8);}for(const q of o)for(let k=0;k<3;k++){bb[k]=Math.min(bb[k],q[k]-q[3]*1.7);bb[k+3]=Math.max(bb[k+3],q[k]+q[3]*1.7);}c.f=f;c.m=m;c.bb=bb;return c;};
@@ -28,12 +28,19 @@ export function makeBody(H=.034){const DIM=H===.034?[136,124,101]:[4.6,4.2,3.4].
   for(let k=ni;k<ni+3&&k<MAXI;k++)idx[k]=0;};
  const weigh=()=>{for(let v=0;v<nv;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2],o=v*4;let gb=0,bl=0,li=-1,lt=0;for(let i=0;i<chains.length;i++){const c=chains[i],b=c.bb;if(x<b[0]||y<b[1]||z<b[2]||x>b[3]||y>b[4]||z>b[5])continue;const q=near(c,x,y,z);if(i===0)gb=q;else if(q>bl){bl=q;li=i;lt=T;}}
    if(li<0||bl<=0){si[o]=si[o+1]=si[o+2]=0;sw[o]=1;sw[o+1]=sw[o+2]=sw[o+3]=0;continue;}let wl=bl/(bl+gb*1.2);wl=wl*wl*(3-2*wl);const s=lt*(NL-1),k=Math.min(NL-2,s|0),f=s-k,b0=1+(li-1)*(NL-1)+k;let w1=0,b1=b0;if(f>.6&&k<NL-2){w1=(f-.6)/.8;b1=b0+1;}else if(f<.4&&k>0){w1=(.4-f)/.8;b1=b0-1;}si[o]=0;si[o+1]=b0;si[o+2]=b1;si[o+3]=0;sw[o]=1-wl;sw[o+1]=wl*(1-w1);sw[o+2]=wl*w1;sw[o+3]=0;}};
+ // where something is stuck on, the flesh climbs up round it and takes hold. an: how close to that edge
+ const RISE={eye:[.46,.95,.58],ear:[.40,1.1,.7],nose:[.13,.5,.85],mouth:[.15,.9,1.25],horn:[.34,.36,.5],beak:[.30,1.05,.55],pig:[.40,1.08,.55]};
+ const grip=()=>{an.fill(0,0,nv);bare.fill(0,0,nv);const L=api.lumps?api.lumps():[];if(!L.length)return;for(let v=0,o=0;v<nv;v++,o+=3){let a=0,e=0,f=0;for(const q of L){const R=RISE[q.k],s=q.s*.1,dx=pos[o]-q.x,dy=pos[o+1]-q.y,dz=pos[o+2]-q.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)/s;if(d>R[1]+R[2]*2.6)continue;const u=Math.max(0,d-R[1])/R[2],h=R[0]*s*Math.exp(-u*u)*(q.k==='mouth'?1-Math.exp(-d*d*.9):1);a+=h*h*h*h;{const t=q.k==='eye'||q.k==='pig'?Math.exp(-u*u*3.2):0;if(t>f)f=t;}const w=Math.exp(-u*u*2.2)*(q.k==='mouth'?.30:q.k==='nose'?.45:1);if(w>e)e=w;}if(a>0){a=Math.sqrt(Math.sqrt(a));pos[o]+=nor[o]*a;pos[o+1]+=nor[o+1]*a;pos[o+2]+=nor[o+2]*a;an[v]=e;bare[v]=f;}}
+  nor.fill(0,0,nv*3);for(let i=0;i<ni;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ax=pos[b]-pos[a],ay=pos[b+1]-pos[a+1],az=pos[b+2]-pos[a+2],bx=pos[c]-pos[a],by=pos[c+1]-pos[a+1],bz=pos[c+2]-pos[a+2],x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;nor[a]+=x;nor[a+1]+=y;nor[a+2]+=z;nor[b]+=x;nor[b+1]+=y;nor[b+2]+=z;nor[c]+=x;nor[c+1]+=y;nor[c+2]+=z;}
+  for(let o=0;o<nv*3;o+=3){const l=Math.hypot(nor[o],nor[o+1],nor[o+2])||1;nor[o]/=l;nor[o+1]/=l;nor[o+2]/=l;}};
+ // the hair keeps off
+ const trim=()=>{for(let v=0;v<nv;v++)if(bare[v]>0&&fur[v]>0){const w=cl((bare[v]-.25)/.6,0,1);fur[v]*=1-.80*w*w*(3-2*w);}};
  const api={g,chains,A,ISO,near,smp,get T(){return T},get nv(){return nv},get lowY(){return lowY},get bb(){return bb},pos,nor,col,fur,seg,
   rebuild(){F.fill(0);for(const c of chains){seg(c);stamp(c,1);}api.finish();},
   // only the strings that moved
   update(list,edit){for(const c of list)stamp(c,-1);edit();for(const c of list){seg(c);stamp(c,1);}api.finish();},
-  finish(){mesh();weigh();api.paint&&api.paint(nv,pos,nor,col,fur);for(const k in A)A[k].needsUpdate=true;g.index.needsUpdate=true;g.setDrawRange(0,ni);api.changed&&api.changed();},
-  recolor(){api.paint(nv,pos,nor,col,fur);A.c.needsUpdate=A.f.needsUpdate=true;},
+  finish(){mesh();weigh();grip();api.paint&&api.paint(nv,pos,nor,col,fur);trim();for(const k in A)A[k].needsUpdate=true;g.index.needsUpdate=true;g.setDrawRange(0,ni);api.changed&&api.changed();},
+  recolor(){api.paint(nv,pos,nor,col,fur);trim();A.c.needsUpdate=A.f.needsUpdate=true;},
   grad(x,y,z){grad(x,y,z);return [...N3];},
   ray(o,d,max=12){let t=0,p=0;for(;t<max;t+=.03){const v=smp(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t);if(v>ISO){let a=t-.03,b=t;for(let i=0;i<7;i++){const m=(a+b)/2;smp(o.x+d.x*m,o.y+d.y*m,o.z+d.z*m)>ISO?b=m:a=m;}const x=o.x+d.x*b,y=o.y+d.y*b,z=o.z+d.z*b;return {p:new THREE.Vector3(x,y,z),n:new THREE.Vector3(...api.grad(x,y,z)),...api.who(x,y,z),t:b};}}return null;},
   who(x,y,z){let b=0,c=0,t=0;chains.forEach((h,i)=>{const q=near(h,x,y,z)*(i?1.25:1);if(q>b){b=q;c=i;t=T;}});return {c,at:t};},
@@ -45,4 +52,7 @@ export function makeBody(H=.034){const DIM=H===.034?[136,124,101]:[4.6,4.2,3.4].
 export function solid(f,lo,hi,h){const n=[0,1,2].map(k=>Math.ceil((hi[k]-lo[k])/h)+2),D=new Float32Array(n[0]*n[1]*n[2]),nx=n[0],nxy=n[0]*n[1];for(let k=0;k<n[2];k++)for(let j=0;j<n[1];j++)for(let i=0;i<nx;i++)D[k*nxy+j*nx+i]=f(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);const P=[],I=[],C=new Int32Array(D.length).fill(-1),E=[0,1,2,3,4,5,6,7,0,2,1,3,4,6,5,7,0,4,1,5,2,6,3,7],of=[0,1,nx,nx+1,nxy,nxy+1,nxy+nx,nxy+nx+1];
  for(let k=0;k<n[2]-1;k++)for(let j=0;j<n[1]-1;j++)for(let i=0;i<nx-1;i++){const o=k*nxy+j*nx+i;let m=0;for(let q=0;q<8;q++)if(D[o+of[q]]<0)m|=1<<q;if(!m||m===255)continue;let x=0,y=0,z=0,c=0;for(let q=0;q<24;q+=2){const p=E[q],r=E[q+1];if(((m>>p)&1)===((m>>r)&1))continue;const a=D[o+of[p]],t=a/(a-D[o+of[r]]);x+=(p&1)+((r&1)-(p&1))*t;y+=((p>>1)&1)+(((r>>1)&1)-((p>>1)&1))*t;z+=(p>>2)+((r>>2)-(p>>2))*t;c++;}C[o]=P.length/3;P.push(lo[0]+(i+x/c)*h,lo[1]+(j+y/c)*h,lo[2]+(k+z/c)*h);
   if(i&&j&&k)for(let ax=0;ax<3;ax++){const st=ax===0?1:ax===1?nx:nxy,u=ax===0?nx:ax===1?nxy:1,v=ax===0?nxy:ax===1?1:nx,a=D[o]<0,b=D[o+st]<0;if(a===b)continue;const q=[C[o],C[o-u],C[o-u-v],C[o-v]];if(Math.min(...q)<0)continue;a?I.push(q[0],q[1],q[2],q[0],q[2],q[3]):I.push(q[0],q[2],q[1],q[0],q[3],q[2]);}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+ // how shut-in each point is
+ {const N=g.attributes.normal.array,a=new Float32Array(P.length/3);for(let i=0;i<a.length;i++){const q=i*3;let s=0;for(const [d,w] of[[.012,.5],[.028,.5]])s+=w*cl(f(P[q]+N[q]*d,P[q+1]+N[q+1]*d,P[q+2]+N[q+2]*d)/d,0,1);a[i]=s;}g.setAttribute('ao',new THREE.BufferAttribute(a,1));}
+ return g;}

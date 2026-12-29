@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {makePlaces,wipe} from './digital.js?v=11';
-import {makeBody,NL} from './body.js?v=7';
-import {skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=14';
+import {makeBody,NL} from './body.js?v=8';
+import {FAM,skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=15';
 import {EYE,gaze} from './eye.js?v=2';
-import {SWAY} from './ear.js?v=1';
-import {makeLife} from './life.js?v=8';
-import {store,packPaint,makeHerd,makePen} from './herd.js?v=8';
+import {SWAY} from './ear.js?v=2';
+import {makeLife} from './life.js?v=9';
+import {store,packPaint,makeHerd,makePen} from './herd.js?v=9';
 import {cry} from './cry.js?v=3';
 import {LG,$t,FF,CHARS,say as SAY} from './text.js?v=3';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},small=Math.min(innerWidth,innerHeight)<560;
@@ -47,8 +47,9 @@ function seat(p){const o=body.spot(p.c,p.t,p.d),n=new V3(...body.grad(o.x,o.y,o.
  const x=new V3().crossVectors(up,z);if(x.lengthSq()<1e-3)x.set(0,0,1);x.normalize();up.crossVectors(z,x).normalize();p.m.makeBasis(x,up,z).scale(T1.setScalar(p.s));const deep=p.o.userData.eye?-.012:p.o.userData.up?-.03:-.012;p.m.setPosition(o.x+n.x*deep*p.s,o.y+n.y*deep*p.s,o.z+n.z*deep*p.s);p.o.userData.nose?.(p.m);
  const s=p.t*(NL-1);p.b=p.c?1+(p.c-1)*(NL-1)+Math.min(NL-2,s|0):0;}
 function dress(){for(const p of parts){T1.setFromMatrixPosition(p.m);const s=look(T1.x,T1.y,T1.z);for(const m of p.o.userData.skinned||[]){m.color.setRGB(...(s[3]<-.5?[.80,.44,.35]:s[3]>.01?[s[0]*.8,s[1]*.8,s[2]*.8]:[s[0],s[1],s[2]]));}p.o.userData.coat?.(s);}}
+body.lumps=()=>parts.filter(p=>FAM[p.k]&&body.chains[p.c]).map(p=>{const o=body.spot(p.c,p.t,p.d);return {k:FAM[p.k],s:p.s,x:o.x,y:o.y,z:o.z};});let stale=0;
 body.changed=()=>{coat.geometry.setDrawRange(0,body.g.drawRange.count);weigh();for(const p of parts){seat(p);p.o.matrix.copy(p.m);}dress();};
-const addPart=(k,c,t,d,s=1)=>{const o=kit[k]();o.matrixAutoUpdate=false;partsG.add(o);const p={k,c,t,d:d.clone(),s,o,m:new THREE.Matrix4(),b:0};parts.push(p);seat(p);o.matrix.copy(p.m);return p;},dropPart=p=>{partsG.remove(p.o);parts.splice(parts.indexOf(p),1);};
+const addPart=(k,c,t,d,s=1)=>{const o=kit[k]();o.matrixAutoUpdate=false;partsG.add(o);const p={k,c,t,d:d.clone(),s,o,m:new THREE.Matrix4(),b:0};parts.push(p);stale=1;seat(p);o.matrix.copy(p.m);return p;},dropPart=p=>{stale=1;partsG.remove(p.o);parts.splice(parts.indexOf(p),1);};
 const rest=()=>{bones.forEach((b,i)=>{b.position.set(0,0,0);b.quaternion.identity();if(i){const c=body.chains[1+((i-1)/(NL-1)|0)];if(c){const p=c.p[(i-1)%(NL-1)];b.position.set(...p);}}b.updateMatrix();b.matrixWorld.copy(b.matrix);});skel.calculateInverses();skel.update();};
 const flesh0=()=>{body.chains.length=0;body.chains.push({body:1,p:[[-.42,0,0],[-.14,.03,0],[.14,.03,0],[.42,0,0]],r:[.25,.33,.33,.25]});};
 // ---------- undo is a photograph of the whole order form
@@ -86,7 +87,7 @@ cv.addEventListener('pointerdown',e=>{cry.open();try{cv.setPointerCapture(e.poin
 cv.addEventListener('pointermove',e=>{const l=pts.get(e.pointerId);if(mode==='pen'){if(l){const dx=e.clientX-l[0];pen.mv+=Math.abs(dx)+Math.abs(e.clientY-l[1]);pen.yaw-=dx*.006;pen.yv=-dx*.006;pts.set(e.pointerId,[e.clientX,e.clientY]);}return;}if(l){if(pts.size===2&&mode==='make'){pts.set(e.pointerId,[e.clientX,e.clientY]);if(ZM.pin){const p=pinch(),z=ZM.pin.z*p.d/ZM.pin.d;if(ZM.z<1.02&&z<1.06)yaw+=(e.clientX-l[0])*.004;zoom(z<1.04?1:z,p.x,p.y,ZM.pin.fx,ZM.pin.fy);}return;}pts.set(e.pointerId,[e.clientX,e.clientY]);}if(mode==='walk'||mode==='born'){if(l&&mode==='walk')walk.press(e);return;}if(!act||!l)return;
  if(act.kind==='turn'){yaw+=(e.clientX-l[0])*.0085;yawV=(e.clientX-l[0])*.0085;return;}
  if(act.kind==='hair'){const r=ray(e),h=body.ray(r.origin,r.direction);h&&brushAt(h);return;}
- if(act.kind==='slide'){const r=ray(e),h=body.ray(r.origin,r.direction);if(!h||FEET.includes(act.p.k))return;if(act.keep){keep();act.keep=0;}const d=h.p.clone().sub(body.mid(h.c,h.at)).normalize(),p=act.p,side=Math.abs(h.p.z)<.05;Object.assign(p,{c:h.c,t:h.at});p.d.copy(d);seat(p);p.o.matrix.copy(p.m);const m=act.m,c=body.chains[h.c];if(m){Object.assign(m,{c:c.mir>0?c.mir:h.c,t:h.at});m.d.set(d.x,d.y,-d.z);seat(m);m.o.matrix.copy(m.m);}return;}
+ if(act.kind==='slide'){const r=ray(e),h=body.ray(r.origin,r.direction);if(!h||FEET.includes(act.p.k))return;if(act.keep){keep();act.keep=0;}const d=h.p.clone().sub(body.mid(h.c,h.at)).normalize(),p=act.p,side=Math.abs(h.p.z)<.05;Object.assign(p,{c:h.c,t:h.at});p.d.copy(d);stale=1;seat(p);p.o.matrix.copy(p.m);const m=act.m,c=body.chains[h.c];if(m){Object.assign(m,{c:c.mir>0?c.mir:h.c,t:h.at});m.d.set(d.x,d.y,-d.z);seat(m);m.o.matrix.copy(m.m);}return;}
  if(act.kind==='pull'&&Math.hypot(e.clientX-act.x,e.clientY-act.y)>7||act.on){act.on=1;act.e=e;}});
 const pullStep=()=>{const a=act,e=a.e;a.e=null;const r=ray(e),t=r.intersectPlane(a.pl,T1);if(!t)return;const to=T1.clone(),h=a.h;to.x=cl(to.x,-1.95,1.95);to.y=cl(to.y,-1.75,1.75);to.z=cl(to.z,-1.4,1.4);
  if(!a.kept){keep();a.kept=1;if(a.fresh){if(body.chains.length>14){say('더 이상은 추가 서류가 필요합니다.');act=null;return;}
@@ -95,7 +96,7 @@ const pullStep=()=>{const a=act,e=a.e;a.e=null;const r=ray(e),t=r.intersectPlane
  else if(!a.c){const D=to.clone().sub(a.last);a.last.copy(to);if(sym)D.z=0;const u=h.at,k0=u*(C.p.length-1);body.update([C],()=>{C.p.forEach((p,k)=>{const w=Math.exp(-((k-k0)**2)*.55);p[0]+=D.x*w;p[1]+=D.y*w;p[2]+=D.z*w;});});}
  else{const D=to.clone().sub(a.last);a.last.copy(to);const solo=!(C.mir>0);if(sym&&solo&&Math.abs(C.p[0][2])<.02)D.z=0;const u=h.at,k0=u*(NL-1);body.update(pair(a.c),()=>{for(let k=1;k<NL;k++){const w=u>.72?Math.pow(k/(NL-1),1.25):Math.exp(-((k-k0)**2)*.6)*Math.min(1,k*.8);C.p[k][0]+=D.x*w;C.p[k][1]+=D.y*w;C.p[k][2]+=D.z*w;}copyMir(a.c);});}
  rest();};
-const sizeStep=dt=>{const a=act,f=1+a.s*dt*1.05;if(a.p){for(const p of[a.p,a.m])if(p){p.s=cl(p.s*f,.35,3.4);seat(p);p.o.matrix.copy(p.m);}return;}const C=body.chains[a.h.c],k0=a.h.at*(C.p.length-1);body.update(pair(a.h.c),()=>{for(let k=0;k<C.r.length;k++){const w=Math.exp(-((k-k0)**2)*.9);C.r[k]=cl(C.r[k]*(1+(f-1)*w),a.h.c?.052:.13,a.h.c?.52:.72);}copyMir(a.h.c);});rest();};
+const sizeStep=dt=>{const a=act,f=1+a.s*dt*1.05;if(a.p){for(const p of[a.p,a.m])if(p){p.s=cl(p.s*f,.35,3.4);stale=1;seat(p);p.o.matrix.copy(p.m);}return;}const C=body.chains[a.h.c],k0=a.h.at*(C.p.length-1);body.update(pair(a.h.c),()=>{for(let k=0;k<C.r.length;k++){const w=Math.exp(-((k-k0)**2)*.9);C.r[k]=cl(C.r[k]*(1+(f-1)*w),a.h.c?.052:.13,a.h.c?.52:.72);}copyMir(a.h.c);});rest();};
 const up=e=>{const had=pts.delete(e.pointerId);if(mode==='pen'){if(had&&pen.mv<9&&e.type==='pointerup')pen.tap(e);return;}if(mode==='walk'){if(!pts.size)walk.release();return;}if(act&&act.on&&act.kind==='pull'){squashV+=act.fresh?1.5:.7;const legs=body.chains.filter((c,i)=>i&&c.p[NL-1][1]<-.45).length;if(act.fresh){if(legs>4)hint('leg5','다리는 네 개까지 무료입니다.');else if(body.chains.length===2||body.chains.length===3)hint('first','네, 계속하세요.');}if(act.fresh&&body.lowY<-1.45)hint('tall','키 제한은 없습니다만…');}act=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{if(mode!=='make')return;e.preventDefault();zoom(ZM.z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0014)),e.clientX,e.clientY);},{passive:false});
 // ---------- toolbar
@@ -183,7 +184,7 @@ const pen={a:[],on:0,from:'',yaw:-.62,yv:0,sel:null,at:new V3(),far:9,cap:small?
   if(s){s.G.updateMatrixWorld();hud.box(s.pts.map(q=>[q[0].clone().applyMatrix4(s.G.matrixWorld),q[1]*1.08]),6);hud.t-=dt;if(hud.t<0){hud.t=.3;hud.list([[s.rec.n,.93]]);}$('hs').textContent='';}}};
 $('pb').onclick=$('cp').onclick=()=>pen.open();$('px').onclick=()=>pen.close();
 const birth={start(){cry.open();draw3();made=record();crowd.start();cry.preload([`s/birth${LG==='ko'?'':'_'+LG}.mp3?v=3`,'s/sob.mp3?v=1',`s/d_${Z[0].k}${LG==='ko'?'':'_'+LG}.mp3?v=1`]);cry.thump(70,1,.2);zoom(1);$('stamp').className='on';$('ui').hidden=true;$('say').className='';mode='wait';setTimeout(()=>wipe($('mos'),Z[0].px,()=>{$('stamp').className='';birth.enter();}),1000);},
- enter(){mode='walk';$('bg').hidden=true;out.add(who);who.position.set(0,0,0);who.rotation.set(0,0,0);who.scale.setScalar(1);rest();hud.q=null;life=makeLife(body);life.onFall=()=>{cry.thump(58,.5,.16);};life.place(new V3(0,0,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2,.2,0)));life.strength=.02;skin.userData.U.pink.value=.75;zone(0);walk.start();size();},
+ enter(){if(stale){stale=0;body.finish();}mode='walk';$('bg').hidden=true;out.add(who);who.position.set(0,0,0);who.rotation.set(0,0,0);who.scale.setScalar(1);rest();hud.q=null;life=makeLife(body);life.onFall=()=>{cry.thump(58,.5,.16);};life.place(new V3(0,0,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2,.2,0)));life.strength=.02;skin.userData.U.pink.value=.75;zone(0);walk.start();size();},
  // light first, then sound, then people
  end(){mode='born';if(made){made.born=1;made.falls=life.falls;keepIt(made);}birth.t=0;birth.i=0;birth.j=0;birth.said=0;$('msg').className='';$('fade').className='birth on';$('light').hidden=false;$('hud').hidden=true;cry.thump(42,1,.6);cry.music({},2.2);cry.play(`s/birth${LG==='ko'?'':'_'+LG}.mp3?v=3`);},
  step(dt){birth.t+=dt;const t=birth.t;while(birth.j<WA.length&&t>=WA[birth.j]){birth.j++;cap($t('응애'));}if(t>12.6&&!birth.said){birth.said=1;cry.play(`s/d_${Z[0].k}${LG==='ko'?'':'_'+LG}.mp3?v=1`);LINES[5]=[0,6,Z[0].say];}
@@ -215,7 +216,7 @@ function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(device
 addEventListener('resize',size);
 function walkCam(dt,snap){const c=life.c,big=Math.max(1,(body.bb[4]-body.bb[1])*.42,(body.bb[3]-body.bb[0])*.40),port=innerWidth<innerHeight?1.25:1;const a=lastZ()?Math.PI-.42-.2*Math.sin(clock*.1):Z[zi].cam?Math.PI-Z[zi].cam-.10*Math.sin(clock*.23):Math.PI-1.05+Math.sin(clock*.11)*.45;eyeT.set(c.x,Math.max(.45,c.y*.95),c.z);eyeP.set(c.x+Math.cos(a)*4.4*big*port,.55+big*.55,c.z+Math.sin(a)*4.4*big*port);const k=snap?0:Math.min(1,dt*1.7);camP.lerp(eyeP,k);camT.lerp(eyeT,Math.min(1,k*2.2));cam.position.copy(camP);cam.lookAt(camT);}
 function frame(dt){clock+=dt;if(mode==='pen'){pen.step(dt);return;}const D=mode==='make'||mode==='form'||mode==='wait';
- if(D){if(mode==='make')hud.make(dt);else{hud.clear();$('hud').hidden=true;}if(act&&act.kind==='pull'&&act.e)pullStep();if(act&&act.kind==='size')sizeStep(dt);if(!act||act.kind!=='turn'){yaw+=yawV;yawV*=.92;}const tallY=Math.max(...body.chains.flatMap(c=>c.p.map((q,i)=>q[1]+c.r[i])))-body.lowY,wideX=Math.max(...body.chains.flatMap(c=>c.p.map(q=>Math.hypot(q[0],q[2]))));if(!act||act.kind!=='pull')fit+=(Math.min(1.12,1.50/tallY,(innerWidth<innerHeight?.86:1.6)/wideX)-fit)*Math.min(1,dt*4);kgN+=kgV*dt;kgV+=((kg-kgN)*70-kgV*6)*dt;readout(Math.max(0,kgN));const ly=BH+.012-body.lowY*fit;lift+=(ly-lift)*Math.min(1,dt*9);squashV+=(-squash*190-squashV*9)*dt;squash+=squashV*dt;const b=1+Math.sin(clock*1.9)*.006;who.position.y=BH+.012+(lift-BH-.012)*(1+squash);who.scale.set(fit*b*(1-squash*.5),fit*(1+squash),fit*b*(1-squash*.5));who.rotation.y=yaw;table.rotation.y=yaw;}
+ if(D){if(mode==='make')hud.make(dt);else{hud.clear();$('hud').hidden=true;}if(act&&act.kind==='pull'&&act.e)pullStep();if(act&&act.kind==='size')sizeStep(dt);if(stale){stale=0;body.finish();}if(!act||act.kind!=='turn'){yaw+=yawV;yawV*=.92;}const tallY=Math.max(...body.chains.flatMap(c=>c.p.map((q,i)=>q[1]+c.r[i])))-body.lowY,wideX=Math.max(...body.chains.flatMap(c=>c.p.map(q=>Math.hypot(q[0],q[2]))));if(!act||act.kind!=='pull')fit+=(Math.min(1.12,1.50/tallY,(innerWidth<innerHeight?.86:1.6)/wideX)-fit)*Math.min(1,dt*4);kgN+=kgV*dt;kgV+=((kg-kgN)*70-kgV*6)*dt;readout(Math.max(0,kgN));const ly=BH+.012-body.lowY*fit;lift+=(ly-lift)*Math.min(1,dt*9);squashV+=(-squash*190-squashV*9)*dt;squash+=squashV*dt;const b=1+Math.sin(clock*1.9)*.006;who.position.y=BH+.012+(lift-BH-.012)*(1+squash);who.scale.set(fit*b*(1-squash*.5),fit*(1+squash),fit*b*(1-squash*.5));who.rotation.y=yaw;table.rotation.y=yaw;}
  else if(life){hud.clear();if(mode==='born')birth.step(dt);else walk.step(dt);life.wild*=Math.exp(-dt*1.4);life.step(dt);SWAY.step(life.c.y,dt);life.pose(bones);for(const b of bones)b.matrixWorld.copy(b.matrix);skel.update();
   for(const p of parts){p.o.matrix.multiplyMatrices(M1.multiplyMatrices(bones[p.b].matrix,skel.boneInverses[p.b]),p.m);}
   const c=life.c;walkCam(dt);

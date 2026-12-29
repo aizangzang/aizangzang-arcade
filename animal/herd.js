@@ -1,7 +1,8 @@
 // Everyone who was ever made here. They are kept on this device, walk about in a pen, and come to the door.
 import * as THREE from 'three';
-import {makeBody,NL} from './body.js?v=7';
-import {furGeo} from './skin.js?v=14';
+import {FAM} from './skin.js?v=15';
+import {makeBody,NL} from './body.js?v=8';
+import {furGeo} from './skin.js?v=15';
 const V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},I4=new THREE.Matrix4(),T=new V3(),T2=new V3(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),E=new THREE.Euler(),M=new THREE.Matrix4(),ONE=new V3(1,1,1);
 // ---- the drawer
 let db=null;const open=()=>db||(db=new Promise((y,n)=>{const r=indexedDB.open('animal_pen',1);r.onupgradeneeded=()=>r.result.createObjectStore('a',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error);}));
@@ -12,8 +13,8 @@ export const packPaint=p=>{const o=new Uint8Array(p.length);for(let i=0;i<p.leng
 // ---- one of them
 export function makeHerd({kit,skin,fur,painter,shells}){
  const low=makeBody(.058);
- function build(rec){low.chains.length=0;rec.c.forEach(c=>low.chains.push({body:c.body,p:c.p,r:c.r,mir:c.mir}));low.paint=painter(low,openPaint(rec.paint));low.rebuild();
-  const n=low.nv,g=new THREE.BufferGeometry(),A=low.g.attributes;let hair=0;for(let i=0;i<n;i++)hair=Math.max(hair,low.fur[i]);for(const [k,s] of[['position',3],['normal',3],['color',3],['fur',1],['skinIndex',4],['skinWeight',4]])g.setAttribute(k,new THREE.BufferAttribute(A[k].array.slice(0,n*s),s));g.setIndex(new THREE.BufferAttribute(n<65535?Uint16Array.from(low.g.index.array.subarray(0,low.g.drawRange.count)):low.g.index.array.slice(0,low.g.drawRange.count),1));g.boundingSphere=new THREE.Sphere(new V3(),4);
+ function build(rec){low.chains.length=0;rec.c.forEach(c=>low.chains.push({body:c.body,p:c.p,r:c.r,mir:c.mir}));low.lumps=()=>rec.parts.map(p=>({k:FAM[p.k],s:Math.hypot(p.m[0],p.m[1],p.m[2]),x:p.m[12],y:p.m[13],z:p.m[14]})).filter(q=>q.k);low.paint=painter(low,openPaint(rec.paint));low.rebuild();
+  const n=low.nv,g=new THREE.BufferGeometry(),A=low.g.attributes;let hair=0;for(let i=0;i<n;i++)hair=Math.max(hair,low.fur[i]);for(const [k,s] of[['position',3],['normal',3],['color',3],['fur',1],['skinIndex',4],['skinWeight',4],['an',1]])g.setAttribute(k,new THREE.BufferAttribute(A[k].array.slice(0,n*s),s));g.setIndex(new THREE.BufferAttribute(n<65535?Uint16Array.from(low.g.index.array.subarray(0,low.g.drawRange.count)):low.g.index.array.slice(0,low.g.drawRange.count),1));g.boundingSphere=new THREE.Sphere(new V3(),4);
   const G=new THREE.Group(),limbs=rec.c.length-1,bones=[];for(let i=0;i<1+limbs*(NL-1);i++){const b=new THREE.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;if(i){const p=rec.c[1+((i-1)/(NL-1)|0)].p[(i-1)%(NL-1)];b.position.set(...p);}b.updateMatrix();b.matrixWorld.copy(b.matrix);bones.push(b);}
   const sk=new THREE.Skeleton(bones),add=(geo,m)=>{const q=new THREE.SkinnedMesh(geo,m);q.frustumCulled=false;q.bindMode='detached';q.bind(sk,I4);G.add(q);return q;};const me=add(g,skin);me.castShadow=me.receiveShadow=true;if(hair>.012)add(furGeo(g,shells),fur);
   const parts=rec.parts.map(p=>{const o=kit[p.k]();o.matrixAutoUpdate=false;(o.userData.skinned||[]).forEach((m,i)=>(p.col[i]||p.col[0])&&m.color.setRGB(...(p.col[i]||p.col[0])));if(p.f)o.userData.coat?.(p.f);G.add(o);return {o,b:Math.min(p.b,bones.length-1),m:(o.userData.nose?.(new THREE.Matrix4().fromArray(p.m)),new THREE.Matrix4().fromArray(p.m))};});
