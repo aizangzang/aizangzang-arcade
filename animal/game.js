@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import {makePlaces,wipe} from './digital.js?v=9';
 import {makeBody,NL} from './body.js?v=3';
-import {skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=9';
-import {EYE,gaze} from './eye.js?v=1';
+import {skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=10';
+import {EYE,gaze} from './eye.js?v=2';
+import {SWAY} from './ear.js?v=1';
 import {makeLife} from './life.js?v=4';
-import {store,packPaint,makeHerd,makePen} from './herd.js?v=3';
+import {store,packPaint,makeHerd,makePen} from './herd.js?v=4';
 import {cry} from './cry.js?v=3';
 import {LG,$t,FF,CHARS,say as SAY} from './text.js?v=1';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},small=Math.min(innerWidth,innerHeight)<560;
@@ -32,7 +33,11 @@ const PG=[56,52,40],PL=[-2.3,-2.1,-1.7],PS=[4.6/55,4.2/51,3.4/39],paint=new Floa
 const bare=()=>{for(let i=0;i<paint.length;i+=4){paint[i]=FLESH[0];paint[i+1]=FLESH[1];paint[i+2]=FLESH[2];paint[i+3]=-1;}};
 const GRID=paint,smp=[0,0,0,0],look=(x,y,z,paint=GRID)=>{const a=cl((x-PL[0])/PS[0],0,PG[0]-1.01),b=cl((y-PL[1])/PS[1],0,PG[1]-1.01),c=cl((z-PL[2])/PS[2],0,PG[2]-1.01),i=a|0,j=b|0,k=c|0,u=a-i,v=b-j,w=c-k;for(let q=0;q<4;q++){let s=0;for(let n=0;n<8;n++){const o=((k+(n>>2))*PG[1]+j+((n>>1)&1))*PG[0]+i+(n&1);s+=paint[o*4+q]*((n&1)?u:1-u)*(((n>>1)&1)?v:1-v)*((n>>2)?w:1-w);}smp[q]=s;}return smp;};
 const PALE=[.80,.46,.385],FLUSH=[.70,.20,.165];const painter=(body,grid)=>(n,p,nn,c,f)=>{const I=body.A.i.array,W=body.A.w.array;for(let i=0;i<n;i++){const s=look(p[i*3],p[i*3+1],p[i*3+2],grid);if(s[3]<0){const o=i*4,lw=W[o+1]+W[o+2],k=lw>.01?((I[o+1]-1)%(NL-1)*W[o+1]+(I[o+2]>0?(I[o+2]-1)%(NL-1):0)*W[o+2])/lw:0,b=cl(lw*(.10+.24*k)+.10*Math.max(0,nn[i*3+1])*(1-lw),0,.85),q=-s[3];for(let j=0;j<3;j++)s[j]=s[j]*(1-q)+(PALE[j]+(FLUSH[j]-PALE[j])*b)*q;}c[i*3]=s[0];c[i*3+1]=s[1];c[i*3+2]=s[2];f[i]=s[3];}};body.paint=painter(body,paint);
-const kit=partKit(sk),parts=[],T1=new V3(),T2=new V3(),T3=new V3(),M1=new THREE.Matrix4(),M2=new THREE.Matrix4(),Q1=new THREE.Quaternion();
+// what an eye has in it: a room with windows, not a ceiling of tubes
+const eyeEnv=(()=>{const e=new THREE.Scene(),add=(geo,c,k)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));e.add(m);return m;};const s=new THREE.SphereGeometry(20,32,20),p=s.attributes.position,q=[];for(let i=0;i<p.count;i++){const y=p.getY(i)/20,k=.16+.34*Math.max(0,Math.min(1,y*.9+.45));q.push(k,k*1.01,k*1.05);}s.setAttribute('color',new THREE.Float32BufferAttribute(q,3));e.add(new THREE.Mesh(s,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ for(let k=0;k<3;k++){const a=k*2.094+.9;for(const [u,v] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const m=add(new THREE.PlaneGeometry(2.5,3.1),0xf4f8ff,k?4.2:6.5),r=11,t=[Math.cos(a),Math.sin(a)];m.position.set(t[0]*r-t[1]*u*1.36,7.2+v*1.66,t[1]*r+t[0]*u*1.36);m.lookAt(m.position.x-t[0],m.position.y-.55,m.position.z-t[1]);}}
+ return pm.fromScene(e,.012).texture;})();
+const kit=partKit(sk,n=>makeFur(fur.userData.U.tH.value,n),small?7:11,eyeEnv),parts=[],T1=new V3(),T2=new V3(),T3=new V3(),M1=new THREE.Matrix4(),M2=new THREE.Matrix4(),Q1=new THREE.Quaternion();
 const NAMES={cow:'큰 눈',goat:'염소 눈',human:'사람 눈',cat:'뾰족 귀',rabbit:'토끼 귀',bear:'둥근 귀',drop:'처진 귀',nose:'개 코',pig:'돼지 코',mouth:'입',fang:'이빨',beak:'부리',horn:'뿔',paw:'발',hoof:'발굽',duck:'오리발'},FEET=['paw','hoof','duck'];
 let kgN=0,fit=1,sym=true,tool='pull',piece=null,yaw=-.62,yawV=0,lift=1,squash=0,squashV=0,mode='form',wish='',hair={c:[.35,.16,.06],l:.11},brush=.26,life=null,last=0,clock=0;
 // where a part sits, in the shape as it was made
@@ -41,7 +46,7 @@ function seat(p){const o=body.spot(p.c,p.t,p.d),n=new V3(...body.grad(o.x,o.y,o.
  if(!up){up=n.clone();const fr=f.clone().addScaledVector(n,-f.dot(n));if(p.o.userData.hang)fr.set(.25,-1,0).addScaledVector(n,-(n.x*.25-n.y));if(fr.lengthSq()<.02)fr.set(0,1,0).addScaledVector(n,-n.y);z.copy(fr.normalize());}
  const x=new V3().crossVectors(up,z);if(x.lengthSq()<1e-3)x.set(0,0,1);x.normalize();up.crossVectors(z,x).normalize();p.m.makeBasis(x,up,z).scale(T1.setScalar(p.s));const deep=p.o.userData.eye?-.012:p.o.userData.up?-.03:-.012;p.m.setPosition(o.x+n.x*deep*p.s,o.y+n.y*deep*p.s,o.z+n.z*deep*p.s);p.o.userData.nose?.(p.m);
  const s=p.t*(NL-1);p.b=p.c?1+(p.c-1)*(NL-1)+Math.min(NL-2,s|0):0;}
-function dress(){for(const p of parts){T1.setFromMatrixPosition(p.m);const s=look(T1.x,T1.y,T1.z);for(const m of p.o.userData.skinned||[]){m.color.setRGB(...(s[3]<-.5?[.72,.27,.22]:s[3]>.01?[s[0]*.8,s[1]*.8,s[2]*.8]:[s[0],s[1],s[2]]));}}}
+function dress(){for(const p of parts){T1.setFromMatrixPosition(p.m);const s=look(T1.x,T1.y,T1.z);for(const m of p.o.userData.skinned||[]){m.color.setRGB(...(s[3]<-.5?[.72,.27,.22]:s[3]>.01?[s[0]*.8,s[1]*.8,s[2]*.8]:[s[0],s[1],s[2]]));}p.o.userData.coat?.(s);}}
 body.changed=()=>{coat.geometry.setDrawRange(0,body.g.drawRange.count);weigh();for(const p of parts){seat(p);p.o.matrix.copy(p.m);}dress();};
 const addPart=(k,c,t,d,s=1)=>{const o=kit[k]();o.matrixAutoUpdate=false;partsG.add(o);const p={k,c,t,d:d.clone(),s,o,m:new THREE.Matrix4(),b:0};parts.push(p);seat(p);o.matrix.copy(p.m);return p;},dropPart=p=>{partsG.remove(p.o);parts.splice(parts.indexOf(p),1);};
 const rest=()=>{bones.forEach((b,i)=>{b.position.set(0,0,0);b.quaternion.identity();if(i){const c=body.chains[1+((i-1)/(NL-1)|0)];if(c){const p=c.p[(i-1)%(NL-1)];b.position.set(...p);}}b.updateMatrix();b.matrixWorld.copy(b.matrix);});skel.calculateInverses();skel.update();};
@@ -152,7 +157,7 @@ const cap=(()=>{let t;return s=>{const e=$('wa');e.textContent=s;e.className='';
 const LINES=[[1.7,1.3,'나왔어요, 나왔어요!'],[3.9,1.9,'어머, 울음소리 좀 봐.'],[6.1,.8,'건강합니다.'],[7.9,1.9,'고생했어. 고생했어.'],[10.3,1.4,'태몽이 뭐였다고 했지?']],WA=[2.3,6.95,8.15,9.45,10.65,11.85];
 // ---------- the ones made before
 let saved=[],mine=0,made=null;const herd=makeHerd({kit,skin:makeSkin(sk),fur:makeFur(fur.userData.U.tH.value,small?8:12),painter,shells:small?8:12});
-const record=()=>{const g=guess();return {id:mine||(mine=Date.now()),c:JSON.parse(snap()).c,parts:parts.map(p=>({k:p.k,b:p.b,m:p.m.toArray(),col:(p.o.userData.skinned||[]).map(m=>m.color.toArray())})),paint:packPaint(paint),n:g.n,w:wish,at:Z[0].at,k:Z[0].k,falls:0,born:0};};
+const record=()=>{const g=guess();return {id:mine||(mine=Date.now()),c:JSON.parse(snap()).c,parts:parts.map(p=>({k:p.k,b:p.b,m:p.m.toArray(),col:(p.o.userData.skinned||[]).map(m=>m.color.toArray()),f:p.o.userData.fl})),paint:packPaint(paint),n:g.n,w:wish,at:Z[0].at,k:Z[0].k,falls:0,born:0};};
 const keepIt=r=>{const i=saved.findIndex(q=>q.id===r.id);i<0?saved.push(r):saved[i]=r;store.put(r);penN();};
 const penN=()=>{const n=saved.length;$('pb').hidden=!n;$('pb').innerHTML=`${$t('울타리')} <b>${n}</b>`;$('cp').hidden=!n;};
 store.all().then(a=>{a=a.filter(r=>r.born||(store.del(r.id),0));saved=a.concat(saved.filter(q=>!a.some(r=>r.id===q.id)));penN();});
@@ -211,7 +216,7 @@ addEventListener('resize',size);
 function walkCam(dt,snap){const c=life.c,big=Math.max(1,(body.bb[4]-body.bb[1])*.42,(body.bb[3]-body.bb[0])*.40),port=innerWidth<innerHeight?1.25:1;const a=lastZ()?Math.PI-.42-.2*Math.sin(clock*.1):Z[zi].cam?Math.PI-Z[zi].cam-.10*Math.sin(clock*.23):Math.PI-1.05+Math.sin(clock*.11)*.45;eyeT.set(c.x,Math.max(.45,c.y*.95),c.z);eyeP.set(c.x+Math.cos(a)*4.4*big*port,.55+big*.55,c.z+Math.sin(a)*4.4*big*port);const k=snap?0:Math.min(1,dt*1.7);camP.lerp(eyeP,k);camT.lerp(eyeT,Math.min(1,k*2.2));cam.position.copy(camP);cam.lookAt(camT);}
 function frame(dt){clock+=dt;if(mode==='pen'){pen.step(dt);return;}const D=mode==='make'||mode==='form'||mode==='wait';
  if(D){if(mode==='make')hud.make(dt);else{hud.clear();$('hud').hidden=true;}if(act&&act.kind==='pull'&&act.e)pullStep();if(act&&act.kind==='size')sizeStep(dt);if(!act||act.kind!=='turn'){yaw+=yawV;yawV*=.92;}const tallY=Math.max(...body.chains.flatMap(c=>c.p.map((q,i)=>q[1]+c.r[i])))-body.lowY,wideX=Math.max(...body.chains.flatMap(c=>c.p.map(q=>Math.hypot(q[0],q[2]))));if(!act||act.kind!=='pull')fit+=(Math.min(1.12,1.50/tallY,(innerWidth<innerHeight?.86:1.6)/wideX)-fit)*Math.min(1,dt*4);kgN+=kgV*dt;kgV+=((kg-kgN)*70-kgV*6)*dt;readout(Math.max(0,kgN));const ly=BH+.012-body.lowY*fit;lift+=(ly-lift)*Math.min(1,dt*9);squashV+=(-squash*190-squashV*9)*dt;squash+=squashV*dt;const b=1+Math.sin(clock*1.9)*.006;who.position.y=BH+.012+(lift-BH-.012)*(1+squash);who.scale.set(fit*b*(1-squash*.5),fit*(1+squash),fit*b*(1-squash*.5));who.rotation.y=yaw;table.rotation.y=yaw;}
- else if(life){hud.clear();if(mode==='born')birth.step(dt);else walk.step(dt);life.wild*=Math.exp(-dt*1.4);life.step(dt);life.pose(bones);for(const b of bones)b.matrixWorld.copy(b.matrix);skel.update();
+ else if(life){hud.clear();if(mode==='born')birth.step(dt);else walk.step(dt);life.wild*=Math.exp(-dt*1.4);life.step(dt);SWAY.step(life.c.y,dt);life.pose(bones);for(const b of bones)b.matrixWorld.copy(b.matrix);skel.update();
   for(const p of parts){p.o.matrix.multiplyMatrices(M1.multiplyMatrices(bones[p.b].matrix,skel.boneInverses[p.b]),p.m);}
   const c=life.c;walkCam(dt);
   sun.target.position.set(c.x,0,c.z);sun.position.copy(sun.target.position).addScaledVector(SUN,10);grd.position.x=c.x;grd.position.z=c.z;places.step(clock,c,innerHeight*R.getPixelRatio()/Math.tan(cam.fov*.00872665)*.5*2);hud.step(dt);crowd.step(dt);life.L.slice(0,7).forEach((l,i)=>places.U.f.value[i].copy(l.foot.x));places.U.f.value[7].copy(c);}

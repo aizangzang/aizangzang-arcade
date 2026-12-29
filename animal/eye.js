@@ -38,7 +38,7 @@ const ballGeo=K=>{const rows=[],n=30,m=48;for(let i=0;i<=n;i++){const u=i/n;rows
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nm,3));g.setIndex(ix);return g;};
 
 const ballMat=(K,T)=>{const U={tI:{value:T.iris()},tV:{value:T.vein()},eT:EYE.t,eD:EYE.dil,lid:{value:new THREE.Vector2(.6,.3)},gz:{value:new THREE.Vector2()},K0:{value:new THREE.Vector4(K.th,...K.pup)},c0:{value:new THREE.Vector3(...K.col[0])},c1:{value:new THREE.Vector3(...K.col[1])},c2:{value:new THREE.Vector3(...K.col[2])},tap:{value:new THREE.Vector3(...K.tap)}};
- const m=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.4,clearcoat:1,clearcoatRoughness:.025,specularIntensity:.5});m.customProgramCacheKey=()=>'eyeball';
+ const m=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.4,clearcoat:1,clearcoatRoughness:.025,specularIntensity:.5});m.customProgramCacheKey=()=>'eyeball';m.envMap=T.room;
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 eP,eN,eC,aX,aY,aZ;').replace('#include <begin_vertex>','#include <begin_vertex>\neP=position*10.;eN=normal;eC=(inverse(modelViewMatrix)*vec4(0.,0.,0.,1.)).xyz*10.;aX=normalize(normalMatrix*vec3(1.,0.,0.));aY=normalize(normalMatrix*vec3(0.,1.,0.));aZ=normalize(normalMatrix*vec3(0.,0.,1.));');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -49,7 +49,7 @@ float eIn=0.,eH=0.;vec3 eBump=vec3(0.,0.,1.),eGlow=vec3(0.);`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 V3_=normalize(eP-eC),N3=normalize(eN),D=normalize(eP);float th=acos(clamp(D.z,-1.,1.)),L=sin(K0.x),zI=cos(K0.x)-.015;
  // the white
- float ph=atan(D.y,D.x),v=clamp((th-K0.x)/(2.15-K0.x),0.,1.);vec4 b=round_(tV,ph,v,1.);
+ float ph=atan(D.y,D.x),v=clamp((th-K0.x)/(2.15-K0.x),0.,1.);vec4 b=round_(tV,ph,v,1.);{vec4 s4=texture2D(tV,vec2(ph/6.2831853,v),4.);b.r=b.r*.16+s4.r*.55;b.g=b.g*.10+s4.g*.35;b.b=max(b.b,s4.b);}
  float beat=fract(eT*1.05-v*.22),pu=exp(-beat*5.5)+.45*exp(-fract(beat-.24)*8.);
  float run=.78+.22*sin(v*70.+ph*3.-eT*5.5);
  vec3 w=mix(vec3(.80,.745,.69),vec3(.78,.42,.34),smoothstep(.06,.62,v));w=mix(w,vec3(.63,.55,.60),b.b*.42);
@@ -81,7 +81,7 @@ float eIn=0.,eH=0.;vec3 eBump=vec3(0.,0.,1.),eGlow=vec3(0.);`)
  eIn=1.-smoothstep(K0.x-.045,K0.x+.045,th+(b.g-.2)*.02);
  w=mix(w,w*vec3(.42,.40,.44),(1.-smoothstep(0.,.13,th-K0.x))*.75);
  diffuseColor.rgb=mix(w,ir,eIn);
- eH=mix((b.r*.7+b.g*.3)*.5,ht*(1.-pp),eIn);eBump=normalize(vec3(-q*.32*(1.-pp),1.));
+ eH=mix(0.,ht*(1.-pp),eIn);eBump=normalize(vec3(-q*.32*(1.-pp),1.));
  // under the lids it is dark and wet
  vec2 el=vec2(D.y,D.z);float cg=cos(gz.x),sg=sin(gz.x);vec2 e2=vec2(D.y*cg-D.z*sg,D.y*sg+D.z*cg);float fi=atan(e2.x,max(e2.y,.001));
  float up=lid.x-fi,dw=fi+lid.y;diffuseColor.rgb*=mix(vec3(.20,.13,.12),vec3(1.),smoothstep(-.02,.42,up))*mix(vec3(.55,.42,.40),vec3(1.),smoothstep(-.02,.16,dw));
@@ -120,7 +120,7 @@ varying vec2 lU;varying vec3 lP;uniform sampler2D tS;uniform float eT;float lH=0
  vec3 fl=mix(vec3(.62,.20,.16),vec3(.42,.10,.08),1.-smoothstep(.0,.5,lum));
  base=mix(base,base*vec3(1.12,.70,.66)+vec3(.05,.004,.004),(.30+.12*pu)*(1.-smoothstep(.05,.75,e)));
  base*=1.-.42*fine*body-.16*cr*body;
- float vn=pow(k0.b,1.4)*smoothstep(.08,.2,e);base=mix(base,mix(vec3(.36,.10,.16),vec3(.30,.16,.30),.5+.5*sin(a*4.)),vn*(.30+.22*pu)*smoothstep(.03,.25,lum));
+ float vn=pow(k0.b,1.4)*smoothstep(.08,.2,e);base=mix(base,mix(vec3(.36,.10,.16),vec3(.30,.16,.30),.5+.5*sin(a*4.)),vn*(.10+.08*pu)*smoothstep(.03,.25,lum));
  base=mix(base,fl*(1.+.25*pu),lR*.86);
  // the root of the lashes and the inner lip
  base*=1.-.35*(smoothstep(.055,.075,e)*(1.-smoothstep(.085,.12,e)));base*=mix(.45,1.,smoothstep(-.05,.0,e));
@@ -137,8 +137,8 @@ const lashGeo=(K,up)=>{const [n,L,R]=K.lash,p=[],ix=[],N=up?n:n*.6|0;for(let i=0
  for(let k=0;k<=sg;k++){const t=k/sg,f=len*(t*.92-.18*t*t),v=(up?1:-1)*len*(-.16*t+.86*t*t),dx=Math.cos(a)*f+out*-1*len*.55*t,c=[A[0]+dx,A[1]+v,A[2]+Math.sin(a)*f],r=rr*(1-t*.93);for(let q=0;q<3;q++){const b=q/3*2*PI;p.push(c[0]+Math.cos(b)*r*Math.sin(a),c[1]+Math.sin(b)*r,c[2]-Math.cos(b)*r*Math.cos(a));}if(k<sg)for(let q=0;q<3;q++){const x=s0+k*3+q,y=s0+k*3+(q+1)%3;ix.push(x,x+3,y,y,x+3,y+3);}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;};
 
-export function eyeKit(sk,meaty){const G={},once=(k,f)=>G[k]||(G[k]=f()),T={iris:()=>once('ti',irisTex),vein:()=>once('tv',veinTex)};
- const hair=new THREE.MeshPhysicalMaterial({color:0x140d0a,roughness:.38,side:THREE.DoubleSide}),wet=new THREE.MeshPhysicalMaterial({color:0xb8635a,roughness:.3,clearcoat:1,clearcoatRoughness:.06});
+export function eyeKit(sk,meaty,room){const G={},once=(k,f)=>G[k]||(G[k]=f()),T={room,iris:()=>once('ti',irisTex),vein:()=>once('tv',veinTex)};
+ const hair=new THREE.MeshPhysicalMaterial({color:0x140d0a,roughness:.38,side:THREE.DoubleSide}),wet=new THREE.MeshPhysicalMaterial({color:0xb8635a,roughness:.3,clearcoat:1,clearcoatRoughness:.06,envMap:room});
  return kind=>()=>{const K=KIND[kind],g=new THREE.Group(),b=new THREE.Group(),M=(q,m)=>{const o=new THREE.Mesh(q,m);o.castShadow=true;return o;};g.add(b);b.position.z=-.012;
   const bm=ballMat(K,T),ball=M(once('b'+kind,()=>ballGeo(K)),bm);ball.castShadow=false;const lm=lidMat(meaty(),sk),up=M(once('u',()=>lidGeo(1,K)),lm),lo=M(once('l',()=>lidGeo(0,K)),lm);
   up.add(M(once('lu'+kind,()=>lashGeo(K,1)),hair));lo.add(M(once('ll'+kind,()=>lashGeo(K,0)),hair));

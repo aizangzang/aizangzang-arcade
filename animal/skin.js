@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import {solid} from './body.js?v=3';
-import {eyeKit} from './eye.js?v=1';
+import {solid,NL} from './body.js?v=3';
+import {eyeKit,EYE} from './eye.js?v=2';
+import {earKit} from './ear.js?v=1';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const tile=(n,fn,srgb)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
 // r: pore/crease height, g: blotch, b: fine veins
@@ -14,11 +15,19 @@ const TRI=`vec3 triW(vec3 n){vec3 w=pow(abs(n),vec3(5.));return w/(w.x+w.y+w.z);
 vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s)*w.x+texture2D(t,p.xz*s)*w.y+texture2D(t,p.xy*s)*w.z;}`;
 // Bare, it is the skin of something born this morning: smooth, faintly see-through, flushed where the blood is close.
 export function makeSkin(sk){
- const U={tS:{value:sk},wet:{value:0},pink:{value:1}};
+ const U={tS:{value:sk},wet:{value:0},pink:{value:1},eT:EYE.t};
  const m=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.5,clearcoat:1,clearcoatRoughness:.3,specularIntensity:.75});
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fur;varying vec3 vR,vRN;varying float vRaw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvR=position;vRN=normal;vRaw=clamp(-fur,0.,1.);');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vR,vRN;varying float vRaw;uniform sampler2D tS;uniform float wet,pink;${TRI}`)
-  .replace('#include <color_fragment>',`#include <color_fragment>\nvec3 W3=triW(normalize(vRN));float s1=tri(tS,vR,W3,.33).g,s2=tri(tS,vR,W3,1.25).r;diffuseColor.rgb*=mix(vec3(1.05,1.05,1.04),vec3(1.,.87,.86),smoothstep(.35,.72,s1))*mix(1.,.97+.03*s2,1.-vRaw);`)
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fur;varying vec3 vR,vRN;varying float vRaw,vFu,vTip,vFold;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vR=position;vRN=normal;vRaw=clamp(-fur,0.,1.);vFu=max(fur,0.);{float tp=0.,w0=0.;for(int i=0;i<4;i++){float q=skinIndex[i],w=skinWeight[i];if(q<.5)w0+=w;else tp+=w*(mod(q-1.,${NL-1}.)+1.)/${NL-1}.;}vTip=tp;vFold=4.*w0*(1.-w0);}`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vR,vRN;varying float vRaw,vFu,vTip,vFold;uniform sampler2D tS;uniform float wet,pink,eT;${TRI}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>\nvec3 W3=triW(normalize(vRN));float s1=tri(tS,vR,W3,.33).g,s2=tri(tS,vR,W3,1.25).r;
+{vec3 c=diffuseColor.rgb,h0=c;float bare=1.-smoothstep(.004,.05,vFu),n1=tri(tS,vR+vec3(.31,.17,.05),W3,.17).g,n2=tri(tS,vR+vec3(.7,.2,.4),W3,.52).g,vn=tri(tS,vR,W3,.36).b,vw=tri(tS,vR+vec3(.4),W3,.20).b;float ny=normalize(vRN).y,beat=fract(eT*1.05-vTip*.3),pu=exp(-beat*5.)+.45*exp(-fract(beat-.24)*8.);
+ // fat shows yellow, blood shows red, veins cool it; every patch runs into the next
+ c=mix(c,h0*vec3(1.20,1.16,.98),smoothstep(.44,.66,n1)*.95);c=mix(c,h0*vec3(1.0,.58,.55),smoothstep(.54,.32,n1)*.85);c=mix(c,h0*vec3(.80,.74,.94),smoothstep(.54,.72,n2)*.62);c=mix(c,h0*vec3(1.06,.54,.52),smoothstep(.46,.28,n2)*.6);
+ c=mix(c,h0*vec3(1.22,1.20,1.10),smoothstep(-.1,-.85,ny)*.45);c=mix(c,h0*vec3(.90,.76,.74),smoothstep(.35,1.,ny)*.35);
+ c=mix(c,h0*vec3(1.02,.56,.56),smoothstep(.30,1.,vTip)*(.34+.10*pu));c=mix(c,h0*vec3(.88,.46,.44),vFold*.62);
+ c=mix(c,mix(h0*vec3(.58,.48,.72),vec3(.32,.17,.30),.35),clamp(vn*.35+vw*.55,0.,1.)*(.24+.07*pu)*smoothstep(.80,.40,n1));
+ diffuseColor.rgb=mix(h0*mix(vec3(1.05,1.05,1.04),vec3(1.,.87,.86),smoothstep(.35,.72,s1))*mix(1.,.97+.03*s2,1.-vRaw),c,bare*mix(.55,1.,vRaw));}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.56,.46,vRaw),.2,wet);')
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\nvec3 smoothN=normal;{float hh=s2*mix(.42,.16,vRaw);vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(hh),hy=dFdy(hh);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dt=dot(dpx,r1);normal=normalize(abs(dt)*normal+sign(dt)*(hx*r1+hy*r2)*.0035);}`)
   .replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=smoothN;')
@@ -38,15 +47,13 @@ export function makeFur(ht,n){
 export function furGeo(g,n){const f=new THREE.InstancedBufferGeometry();for(const k of['position','normal','color','fur','skinIndex','skinWeight'])f.setAttribute(k,g.attributes[k]);f.setIndex(g.index);const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=(i+1)/n;f.setAttribute('sh',new THREE.InstancedBufferAttribute(a,1));f.instanceCount=n;f.boundingSphere=g.boundingSphere;return f;}
 // ---- things to stick on
 const V=(x,y,z)=>Math.hypot(x,y,z),smin=(a,b,k)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k/4;},smax=(a,b,k)=>-smin(-a,-b,k),el=(x,y,z,a,b,c)=>{const q=V(x/a,y/b,z/c);return (q-1)*Math.min(a,b,c);},cap=(x,y,z,A,B,r0,r1)=>{const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],p=[x-A[0],y-A[1],z-A[2]];let t=(p[0]*d[0]+p[1]*d[1]+p[2]*d[2])/(d[0]**2+d[1]**2+d[2]**2);t=Math.max(0,Math.min(1,t));return V(p[0]-d[0]*t,p[1]-d[1]*t,p[2]-d[2]*t)-(r0+(r1-r0)*t);};
-export function partKit(sk,U){
+export function partKit(sk,newFur,nf,room){
  const meaty=side=>new THREE.MeshPhysicalMaterial({color:0xd98a7c,roughness:.46,clearcoat:.3,clearcoatRoughness:.3,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color(.8,.25,.18),side:side||THREE.FrontSide});
  const dark=new THREE.MeshPhysicalMaterial({color:0x17110f,roughness:.42,clearcoat:.75,clearcoatRoughness:.22,bumpMap:sk,bumpScale:.4}),pinkN=new THREE.MeshPhysicalMaterial({color:0xc4716a,roughness:.38,clearcoat:.8,clearcoatRoughness:.2}),horn=new THREE.MeshPhysicalMaterial({color:0x6a5a47,roughness:.42,clearcoat:.25}),hoof=new THREE.MeshPhysicalMaterial({color:0x2c231d,roughness:.36,clearcoat:.4}),tooth=new THREE.MeshPhysicalMaterial({color:0xe9ddc2,roughness:.22,clearcoat:.8}),gum=new THREE.MeshPhysicalMaterial({color:0x7e2427,roughness:.2,clearcoat:1}),beak=new THREE.MeshPhysicalMaterial({color:0xd98a1c,roughness:.34,clearcoat:.4}),web=new THREE.MeshPhysicalMaterial({color:0xd9791a,roughness:.45,clearcoat:.3,side:THREE.DoubleSide});
  const G={},once=(k,f)=>G[k]||(G[k]=f()),M=(g,m)=>{const q=new THREE.Mesh(g,m);q.castShadow=true;return q;};
  // every part: +z looks out of the skin, +y up. `skinned` meshes take the colour of the hide around them
- const eye=eyeKit(sk,meaty);
- const shade=(g,inner,outer)=>{const m=[outer,inner];return m;};
- const ear=(kind)=>()=>{const g=new THREE.Group(),P={cat:[.30,.17,1.],rabbit:[.78,.13,.85],bear:[.19,.17,.55],drop:[.40,.135,.7]}[kind];const geo=(off)=>once('ear'+kind+off,()=>{const nu=22,nv=26,p=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const v=j/nv,u=i/nu*2-1;let w;if(kind==='cat')w=P[1]*(1-v*.97)*(1+.25*Math.sin(v*3));else if(kind==='rabbit')w=P[1]*Math.pow(Math.sin(Math.PI*Math.min(1,.17+v*.83)),.62);else if(kind==='bear')w=P[1]*Math.sqrt(Math.max(0,1-Math.pow(v*1.02-.12,2)*1.15));else w=P[1]*Math.pow(Math.sin(Math.PI*(.2+v*.8)),.7);const cup=(1-u*u)*w*P[2]*(1-v*.45);let x=u*w,y=v*P[0]-.04,z=-cup*.75+.05*(1-v);if(kind==='drop'){const b=Math.max(0,v-.22);z+=b*b*.75;y-=b*b*.92;}if(kind==='rabbit')z-=.10*v*v;p.push(x,y,z-off*(1-u*u*.9)*(1-v*.85)*.024);}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(...(off?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setIndex(ix);q.computeVertexNormals();return q;});
-  const o=meaty(),i=new THREE.MeshPhysicalMaterial({color:0xd98f85,roughness:.55,clearcoat:.15});g.add(M(geo(1),o),M(geo(0),i));g.userData={skinned:[o],ear:1,up:1,hang:kind==='drop'};return g;};
+ const eye=eyeKit(sk,meaty,room);
+ const ear=earKit(sk,meaty,newFur,nf);
  const nose=()=>{const g=new THREE.Group();g.add(M(once('nose',()=>solid((x,y,z)=>{let d=el(x,y,z,.088-.25*Math.max(0,-y)*.5,.062,.062);d=smax(d,-(V((Math.abs(x)-.042)/1.15,(y+.004)/.95,z-.052)-.021),.018);d=smax(d,-(V(x*2.6,(y+.05)*.6,z-.064)-.012),.012);return d;},[-.12,-.10,-.08],[.12,.10,.10],.0062)),dark));return g;},
  pig=()=>{const g=new THREE.Group();const m=pinkN.clone();g.add(M(once('pig',()=>solid((x,y,z)=>{const r=Math.hypot(x*.9,y);let d=smax(r-.112,Math.abs(z-.045)-.065,.03);d=smax(d,-(V((Math.abs(x)-.043)*1.25,y,(z-.115)*.55)-.026),.014);return d;},[-.15,-.14,-.05],[.15,.14,.14],.0075)),m));return g;},
  beakP=()=>{const g=new THREE.Group(),u=M(once('bu',()=>solid((x,y,z)=>{const t=Math.max(0,Math.min(1,z/.34)),w=.115*(1-t*.35),h=.062*(1-t*.72);return smax(el(x,y-.012+t*t*.02,(z-.12),w*1.15,h*1.2,.235),-(y+.004),.012);},[-.17,-.05,-.12],[.17,.12,.4],.0085)),beak),l=M(once('bl',()=>solid((x,y,z)=>{const t=Math.max(0,Math.min(1,z/.34)),w=.10*(1-t*.35),h=.040*(1-t*.6);return smax(el(x,y+.012,(z-.10),w*1.15,h*1.2,.215),y+.008,.010);},[-.17,-.1,-.12],[.17,.05,.4],.0085)),beak);g.add(u,l);g.userData={jaw:l,jawA:.55};return g;},
