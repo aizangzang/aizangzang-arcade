@@ -1,12 +1,11 @@
 // Its first body: points that try to keep the shape you gave them. Legs push, the ground pushes back, and whatever is out of balance falls over.
 import * as THREE from 'three';
-import {NL} from './body.js?v=9';
+import {NL,ext,stance} from './body.js?v=10';
 const V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);};
 export function makeLife(body){
  const P=[],L=[],ch=body.chains,B=ch[0];const add=(x,y,z,m,r,k,o={})=>{P.push({g:new V3(x,y,z),t:new V3(),x:new V3(),v:new V3(),o:new V3(),m,r,k,...o});return P.length-1;};
- const br=B.r;B.p.forEach((p,i)=>{const r=br[i];add(p[0],p[1]-r*.86,p[2],1.2,.05,1,{b:1});add(p[0],p[1]+r*.86,p[2],.7,.05,1,{b:1});add(p[0],p[1],p[2]+r*.86,.9,.05,1,{b:1});add(p[0],p[1],p[2]-r*.86,.9,.05,1,{b:1});});
- const low=Math.min(...B.p.map((p,i)=>p[1]-br[i]));let tipLow=9;for(let i=1;i<ch.length;i++)tipLow=Math.min(tipLow,ch[i].p[NL-1][1]-ch[i].r[NL-1]);
- for(let i=1;i<ch.length;i++){const c=ch[i],n=[];c.p.forEach((p,k)=>n.push(add(p[0],p[1],p[2],.25+2.2*c.r[k],c.r[k]*.9,1-.5*k/(NL-1),{li:i,kn:k})));const tip=c.p[NL-1],leg=tip[1]-c.r[NL-1]<low+.02&&tip[1]-c.r[NL-1]<tipLow+.55;let len=0;for(let k=1;k<NL;k++)len+=Math.hypot(c.p[k][0]-c.p[k-1][0],c.p[k][1]-c.p[k-1][1],c.p[k][2]-c.p[k-1][2]);L.push({n,leg,len,ph:0,foot:P[n[NL-1]],x:tip[0],z:tip[2],r0:new V3(...c.p[0])});}
+ const st=stance(ch);B.p.forEach((p,i)=>{const r=ext(B,i,1),rz=ext(B,i,2);add(p[0],p[1]-r*.86,p[2],1.2,.05,1,{b:1});add(p[0],p[1]+r*.86,p[2],.7,.05,1,{b:1});add(p[0],p[1],p[2]+rz*.86,.9,.05,1,{b:1});add(p[0],p[1],p[2]-rz*.86,.9,.05,1,{b:1});});
+ for(let i=1;i<ch.length;i++){const c=ch[i],n=[];c.p.forEach((p,k)=>n.push(add(p[0],p[1],p[2],.25+2.2*c.r[k],ext(c,k,1)*.9,1-.5*k/(NL-1),{li:i,kn:k})));const tip=c.p[NL-1],leg=st[i]===1;let len=0;for(let k=1;k<NL;k++)len+=Math.hypot(c.p[k][0]-c.p[k-1][0],c.p[k][1]-c.p[k-1][1],c.p[k][2]-c.p[k-1][2]);const at=c.par>0?c.pt*(NL-1):0,pk=Math.min(NL-2,at|0);L.push({n,leg,toe:st[i]===2,par:c.par>0?L[c.par-1]:null,pk,pf:at-pk,len,ph:0,foot:P[n[NL-1]],x:tip[0],z:tip[2],r0:new V3(...c.p[0])});}
  const legs=L.filter(l=>l.leg);const xs=[...new Set(legs.map(l=>Math.round(l.x*3)))].sort((a,b)=>a-b);legs.forEach(l=>{const row=xs.indexOf(Math.round(l.x*3));l.ph=(row*Math.PI+(l.z<-.02?Math.PI:0)+(Math.abs(l.z)<.03?.9:0))%(Math.PI*2);});
  let M=0;const C0=new V3();for(const p of P){M+=p.m;C0.addScaledVector(p.g,p.m);}C0.multiplyScalar(1/M);for(const p of P)p.g.sub(C0);
  const reach=Math.min(...P.map(p=>p.g.y-p.r)),q=new THREE.Quaternion(),c=new V3(),R=new THREE.Matrix4(),e=[new V3(),new V3(),new V3()],a=[new V3(),new V3(),new V3()],w=new V3(),tq=new THREE.Quaternion(),t1=new V3(),t2=new V3(),up=new V3(),fw=new V3();
@@ -16,7 +15,10 @@ export function makeLife(body){
    if(S.go>0&&str>.3)S.phase+=dt*(3.4+3.2*S.go)*(.9+.25*Math.min(1.4,1/Math.max(.35,legs[0]?legs[0].len:.6)));if(S.buckle>0)S.buckle-=dt;else if(S.go>0&&Math.random()<dt*Math.max(.10,.75*(1-S.time/75))){S.buckle=.40+Math.random()*.55;S.bl=legs[Math.random()*legs.length|0];}
    // where every point would like to be
    for(const p of P)p.t.copy(p.g);const tm=S.time;
-   for(const l of L){const id=l.n[0];for(let k=1;k<NL;k++){const p=P[l.n[k]],f=k/(NL-1),t=p.t;const rx=P[id].g.x,ry=P[id].g.y;if(l.leg){const s=Math.sin(S.phase+l.ph),cs=Math.cos(S.phase+l.ph),A=.40*S.go*ss((str-.3)*2),th=s*A*f+ (1-str)*.16*Math.sin(tm*17+l.ph*3+k)*(str>.05?1:.4),x=t.x-rx,y=t.y-ry,co=Math.cos(th),si=Math.sin(th);t.x=rx+x*co-y*si;t.y=ry+x*si+y*co;const lift=Math.max(0,cs)*S.go*l.len*.26*f;t.y+=lift;t.x+=lift*.25*Math.sin(f*3.14);const weak=(1-ss(str*1.4))*.62+(S.buckle>0&&S.bl===l?.95:0);t.y+=(ry-t.y)*weak*f;t.x-=weak*.22*Math.sin(f*3.14)*l.len;}
+   for(const l of L){const id=l.n[0];
+    // what grows out of a limb goes where the limb goes
+    if(l.par){const a=P[l.par.n[l.pk]],b=P[l.par.n[l.pk+1]];t1.copy(b.g).sub(a.g).normalize();t2.copy(b.t).sub(a.t).normalize();tq.setFromUnitVectors(t1,t2);t1.copy(a.g).lerp(b.g,l.pf);t2.copy(a.t).lerp(b.t,l.pf);for(const n of l.n)P[n].t.sub(t1).applyQuaternion(tq).add(t2);if(l.toe)continue;}
+    const rx=P[id].t.x,ry=P[id].t.y;for(let k=1;k<NL;k++){const p=P[l.n[k]],f=k/(NL-1),t=p.t;if(l.leg){const s=Math.sin(S.phase+l.ph),cs=Math.cos(S.phase+l.ph),A=.40*S.go*ss((str-.3)*2),th=s*A*f+ (1-str)*.16*Math.sin(tm*17+l.ph*3+k)*(str>.05?1:.4),x=t.x-rx,y=t.y-ry,co=Math.cos(th),si=Math.sin(th);t.x=rx+x*co-y*si;t.y=ry+x*si+y*co;const lift=Math.max(0,cs)*S.go*l.len*.26*f;t.y+=lift;t.x+=lift*.25*Math.sin(f*3.14);const weak=(1-ss(str*1.4))*.62+(S.buckle>0&&S.bl===l?.95:0);t.y+=(ry-t.y)*weak*f;t.x-=weak*.22*Math.sin(f*3.14)*l.len;}
      else{const y=.05+.10*S.go+.16*S.wild;t.z+=Math.sin(tm*2.3+l.x*4)*y*f*f*(Math.abs(l.z)<.1?1.2:.5);t.y+=Math.sin(tm*3.1+l.x*3+S.phase*.5)*y*.7*f*f;}
      if(S.wild>0){t.y+=Math.sin(tm*19+l.ph*2+l.x*9)*.09*S.wild*f;t.x+=Math.cos(tm*16+l.z*9+l.x*3)*.08*S.wild*f;}}}
    if(!legs.length&&S.go>.3){const u=Math.sin(tm*7);for(const p of P)if(p.b)p.t.y+=u*.12*p.t.x;
