@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {solid,NL} from './body.js?v=4';
+import {solid,NL} from './body.js?v=5';
 import {eyeKit,EYE} from './eye.js?v=2';
 import {earKit} from './ear.js?v=1';
 const rnd=(a,b)=>a+Math.random()*(b-a);

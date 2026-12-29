@@ -1,5 +1,7 @@
 // A lump of flesh that remembers how it was pulled: thick strings of radii melted together, meshed again every time you touch it.
 import * as THREE from 'three';
+// ?plain: the same skin with nothing under it
+export const PLAIN=typeof location!=='undefined'&&new URLSearchParams(location.search).has('plain');
 export const NL=5;                               // joints in a limb
 const S2=1.7*1.7,ISO=(1-1/S2)**2,LO=[-2.3,-2.1,-1.7],MAXV=42000,MAXI=250000;
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
@@ -52,7 +54,7 @@ export function makeBody(H=.034){const DIM=H===.034?[136,124,101]:[4.6,4.2,3.4].
    const bd=.5+.5*Math.cos(t*c.len*2*Math.PI/.11),bk=G(1-(-ex*.6+ey*.8)/l,0,.10);d+=g*n*(.030*G(sd,.80,.12)-.018*G(sd,.45,.14)+.026*bk*bd);b+=g*n*bk*bd*.7;m+=g*n*G(sd,.8,.16)*.7;
    const h=ss(.70,.82,t);d+=g*h*r*(.075*G(up,.58,.16)*ss(.95,.5,sd)-.050*G(up,-.10,.16)*ss(.4,.8,sd)+.050*G(up,-.42,.13)*ss(.3,.7,sd));b+=g*h*(.5*G(up,.70,.2)+.45*G(up,-.42,.14)*ss(.3,.7,sd));}
   Q[0]=d;Q[1]=b;Q[2]=m;};
- const flesh=()=>{for(const c of chains)kin(c);for(let v=0;v<nv;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];const gb=wB[v*4],gt=wB[v*4+1],bl=wB[v*4+2],lt=wB[v*4+3],li=wL[v];
+ const flesh=()=>{if(PLAIN){an.fill(0,0,nv*3);return;}for(const c of chains)kin(c);for(let v=0;v<nv;v++){const x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];const gb=wB[v*4],gt=wB[v*4+1],bl=wB[v*4+2],lt=wB[v*4+3],li=wL[v];
    let wl=bl/(bl+gb*1.2+1e-6);wl=wl*wl*(3-2*wl);let d=0,b=0,m=0;if(wl<.98&&gb>0){bodyB(chains[0],gt,x,y,z);const w=(1-wl)*(1-wl*.6);d=Q[0]*w;b=Q[1]*w;m=Q[2]*(1-wl);}if(li>0&&wl>.02){limbB(chains[li],lt,x,y,z);d+=Q[0]*wl;b+=Q[1]*wl;m+=Q[2]*wl;}lift[v]=d;an[v*3]=b<0?0:b>1?1:b;an[v*3+1]=m<0?0:m>1?1:m;an[v*3+2]=0;}
   // thumbprints: the flesh goes in, and has to go somewhere, so it comes up round the edge
   const D=dents.filter(q=>chains[q.c]);if(D.length){for(const q of D){const s=api.spot(q.c,q.t,V.set(...q.d));q.x=s.x;q.y=s.y;q.z=s.z;}

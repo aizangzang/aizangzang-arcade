@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {makePlaces,wipe} from './digital.js?v=10';
-import {makeBody,NL} from './body.js?v=4';
-import {skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=11';
+import {makeBody,NL,PLAIN} from './body.js?v=5';
+import {skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=12';
 import {EYE,gaze} from './eye.js?v=2';
 import {SWAY} from './ear.js?v=1';
-import {makeLife} from './life.js?v=5';
-import {store,packPaint,makeHerd,makePen} from './herd.js?v=5';
+import {makeLife} from './life.js?v=6';
+import {store,packPaint,makeHerd,makePen} from './herd.js?v=6';
 import {cry} from './cry.js?v=3';
 import {LG,$t,FF,CHARS,say as SAY} from './text.js?v=2';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},small=Math.min(innerWidth,innerHeight)<560;
@@ -109,7 +109,7 @@ cv.addEventListener('wheel',e=>{if(mode!=='make')return;e.preventDefault();zoom(
 const trays={pull:'',piece:Object.keys(NAMES).map(k=>`<button data-p="${k}"><img alt=""><span>${$t(NAMES[k])}</span></button>`).join('')};
 const COL=[['검정',.018,.015,.013],['갈색',.17,.068,.025],['황토',.50,.25,.075],['주황',.62,.19,.03],['크림',.72,.56,.36],['흰색',.80,.78,.74],['회색',.22,.215,.21],['분홍',.78,.33,.36],['하늘',.16,.38,.62],['살색',...FLESH]],LEN=[['없음',0],['짧게',.05],['보통',.11],['길게',.20],['북슬',.32]];
 const setTool=t=>{tool=t;if(t==='piece'||t==='hair'||t==='press')hint('zoom',small?'가까이 보시려면 두 손가락으로 벌리세요.':'가까이 보시려면 마우스 휠을 굴리세요.');document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('dp').hidden=t!=='piece';$('dh').hidden=t!=='hair';$('how').textContent=$t({pull:'살을 잡아 끌면 다리·목·꼬리가 생겨요. 빈 곳을 끌면 돌아가요.',long:'몸통이나 다리를 잡아 끌어 모양을 바꿔요.',grow:'누르고 있으면 부풀어요. 눈·귀도 커져요.',thin:'누르고 있으면 홀쭉해져요.',press:'꾹 누르면 들어가요. 문지르면 골이 생기고, 확대하면 더 가늘게 눌려요.',cut:'떼어낼 곳을 누르세요.',piece:'부품을 고르고 몸에 붙일 곳을 누르세요.',hair:'몸을 문지르면 털이 나요.'}[t]);};
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));$('tp').innerHTML=trays.piece;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));if(PLAIN)document.querySelector('[data-t=press]').remove();$('tp').innerHTML=trays.piece;
 const pickPiece=k=>{piece=k;$('tp').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));};$('tp').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(k)pickPiece(piece===k?null:k);};
 $('cols').innerHTML=COL.map((c,i)=>`<button data-c="${i}" aria-label="${$t(c[0])}" style="background:#${new THREE.Color(c[1],c[2],c[3]).getHexString()}"></button>`).join('');$('lens').innerHTML=LEN.map((c,i)=>{const h=[0,5,10,17,25][i];let s='';for(let k=0;k<9;k++)s+=`M${6+k*4} 34q${1+h*.05} ${-h*.6} ${(k%3-1)*2+h*.22} ${-h}`;return `<button data-l="${i}"><svg viewBox="0 0 46 40"><path d="M2 36h42" stroke-width="3"/>${h?`<path d="${s}"/>`:''}</svg><span>${$t(c[0])}</span></button>`;}).join('');
 const pickC=i=>{hair.c=COL[i].slice(1);$('cols').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));},pickL=i=>{hair.l=LEN[i][1];$('lens').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));};const by=(e,k)=>e.target.closest('button')?.dataset[k];$('cols').onclick=e=>{const v=by(e,'c');v!==undefined&&pickC(+v);};$('lens').onclick=e=>{const v=by(e,'l');v!==undefined&&pickL(+v);};

@@ -1,6 +1,6 @@
 // Its first body: points that try to keep the shape you gave them. Legs push, the ground pushes back, and whatever is out of balance falls over.
 import * as THREE from 'three';
-import {NL} from './body.js?v=4';
+import {NL} from './body.js?v=5';
 const V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);};
 export function makeLife(body){
  const P=[],L=[],ch=body.chains,B=ch[0];const add=(x,y,z,m,r,k,o={})=>{P.push({g:new V3(x,y,z),t:new V3(),x:new V3(),v:new V3(),o:new V3(),m,r,k,...o});return P.length-1;};
