@@ -1,8 +1,8 @@
 // Everyone who was ever made here. They are kept on this device, walk about in a pen, and come to the door.
 import * as THREE from 'three';
-import {FAM} from './skin.js?v=15';
-import {makeBody,NL} from './body.js?v=8';
-import {furGeo} from './skin.js?v=15';
+import {FAM} from './skin.js?v=16';
+import {makeBody,NL} from './body.js?v=9';
+import {furGeo} from './skin.js?v=16';
 const V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},I4=new THREE.Matrix4(),T=new V3(),T2=new V3(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),E=new THREE.Euler(),M=new THREE.Matrix4(),ONE=new V3(1,1,1);
 // ---- the drawer
 let db=null;const open=()=>db||(db=new Promise((y,n)=>{const r=indexedDB.open('animal_pen',1);r.onupgradeneeded=()=>r.result.createObjectStore('a',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error);}));

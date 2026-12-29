@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import {solid,NL} from './body.js?v=8';
+import {solid,NL} from './body.js?v=9';
 import {eyeKit,EYE} from './eye.js?v=2';
 import {earKit} from './ear.js?v=2';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const tile=(n,fn,srgb)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
 // r: pore/crease height, g: blotch, b: fine veins
 // which way the flesh takes hold of it
-export const FAM={cow:'eye',goat:'eye',human:'eye',cat:'ear',rabbit:'ear',bear:'ear',drop:'ear',nose:'nose',pig:'pig',fang:'mouth',beak:'beak',horn:'horn'};
+export const FAM={cat:'ear',rabbit:'ear',bear:'ear',drop:'ear',nose:'nose',pig:'pig',fang:'mouth',beak:'beak',horn:'horn'};
 export const skinTex=()=>tile(512,(x,n)=>{const d=x.createImageData(n,n),h=new Float32Array(n*n),pts=[];const G=44;for(let j=0;j<G;j++)for(let i=0;i<G;i++)pts.push([(i+Math.random())*n/G,(j+Math.random())*n/G]);
  for(let y=0;y<n;y++)for(let i=0;i<n;i++){const gx=i/n*G|0,gy=y/n*G|0;let a=9e9,b=9e9;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const k=((gy+q+G)%G)*G+(gx+p+G)%G;let dx=Math.abs(pts[k][0]-i),dy=Math.abs(pts[k][1]-y);if(dx>n/2)dx=n-dx;if(dy>n/2)dy=n-dy;const e=dx*dx+dy*dy;if(e<a){b=a;a=e;}else if(e<b)b=e;}h[y*n+i]=Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/5);}
  const w=(u,v)=>{let s=0;for(let k=1;k<5;k++)s+=Math.sin(6.283*(u*k+Math.sin(6.283*(v*k+k*.31))*.3)+k*1.7)*Math.cos(6.283*(v*(k+1)+Math.sin(6.283*u*k)*.24)+k)/k;return s;};

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {makePlaces,wipe} from './digital.js?v=11';
-import {makeBody,NL} from './body.js?v=8';
-import {FAM,skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=15';
+import {makeBody,NL} from './body.js?v=9';
+import {FAM,skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=16';
 import {EYE,gaze} from './eye.js?v=2';
 import {SWAY} from './ear.js?v=2';
-import {makeLife} from './life.js?v=9';
-import {store,packPaint,makeHerd,makePen} from './herd.js?v=9';
+import {makeLife} from './life.js?v=10';
+import {store,packPaint,makeHerd,makePen} from './herd.js?v=10';
 import {cry} from './cry.js?v=3';
 import {LG,$t,FF,CHARS,say as SAY} from './text.js?v=3';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},small=Math.min(innerWidth,innerHeight)<560;
