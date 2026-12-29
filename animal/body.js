@@ -1,7 +1,7 @@
 // A lump of flesh that remembers how it was pulled: thick strings of radii melted together, meshed again every time you touch it.
 import * as THREE from 'three';
-// ?plain: the same skin with nothing under it
-export const PLAIN=typeof location!=='undefined'&&new URLSearchParams(location.search).has('plain');
+// ?bones: a skeleton under the skin, and a thumb to press it with. Put away for now
+export const PLAIN=!(typeof location!=='undefined'&&new URLSearchParams(location.search).has('bones'));
 export const NL=5;                               // joints in a limb
 const S2=1.7*1.7,ISO=(1-1/S2)**2,LO=[-2.3,-2.1,-1.7],MAXV=42000,MAXI=250000;
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
