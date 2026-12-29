@@ -1,6 +1,6 @@
 // Three places made of data. The path (z near 0) is always flat; everything around it is still being computed.
 import * as THREE from 'three';
-import {$t,FF,WOOD} from './text.js?v=1';
+import {$t,FF,WOOD} from './text.js?v=2';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export function makePlaces(scene,small){
  const U={t:{value:0},c:{value:new THREE.Vector3()},f:{value:Array.from({length:8},()=>new THREE.Vector3(0,-9,0))},k:{value:0},px:{value:1}};

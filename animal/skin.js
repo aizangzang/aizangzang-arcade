@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {solid,NL} from './body.js?v=3';
+import {solid,NL} from './body.js?v=4';
 import {eyeKit,EYE} from './eye.js?v=2';
 import {earKit} from './ear.js?v=1';
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -14,25 +14,33 @@ export const hairTex=()=>tile(512,(x,n)=>{const d=x.createImageData(n,n),r=new U
 const TRI=`vec3 triW(vec3 n){vec3 w=pow(abs(n),vec3(5.));return w/(w.x+w.y+w.z);}
 vec4 tri(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s)*w.x+texture2D(t,p.xz*s)*w.y+texture2D(t,p.xy*s)*w.z;}`;
 // Bare, it is the skin of something born this morning: smooth, faintly see-through, flushed where the blood is close.
+// where feathers were pulled: a little dome, and the hole in it. r: height, g: the hole, b: chance
+let gs=null;const goose=()=>gs||(gs=tile(512,(x,n)=>{const d=x.createImageData(n,n),G=20,p=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)p.push([(i+(j&1)*.5+.25+rnd(-.34,.34))*n/G,(j+.5+rnd(-.34,.34))*n/G,Math.random(),rnd(.45,1.15)]);for(let y=0;y<n;y++)for(let i=0;i<n;i++){let b=9e9,k=0;const gj=y/n*G|0,gi=i/n*G|0;for(let q=-1;q<2;q++)for(let r=-2;r<2;r++){const o=((gj+q+G)%G)*G+(gi+r+G)%G;let dx=Math.abs(p[o][0]-i)%n,dy=Math.abs(p[o][1]-y);if(dx>n/2)dx=n-dx;if(dy>n/2)dy=n-dy;const e=Math.hypot(dx,dy)/p[o][3];if(e<b){b=e;k=o;}}const u=b/(n/G),o=(y*n+i)*4;const k1=.35+.65*p[k][2];d.data[o]=255*k1*Math.exp(-Math.pow(u/.27,2));d.data[o+1]=255*k1*Math.exp(-Math.pow(u/.075,2));d.data[o+2]=255*p[k][2];d.data[o+3]=255;}x.putImageData(d,0,0);}));
 export function makeSkin(sk){
- const U={tS:{value:sk},wet:{value:0},pink:{value:1},eT:EYE.t};
+ const U={tS:{value:sk},wet:{value:0},pink:{value:1},eT:EYE.t,tG:{value:goose()},pr:{value:new THREE.Vector4()},pq:{value:new THREE.Vector2(.1,0)}};
  const m=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.5,clearcoat:1,clearcoatRoughness:.3,specularIntensity:.75});
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fur;varying vec3 vR,vRN;varying float vRaw,vFu,vTip,vFold;').replace('#include <begin_vertex>',`#include <begin_vertex>
-vR=position;vRN=normal;vRaw=clamp(-fur,0.,1.);vFu=max(fur,0.);{float tp=0.,w0=0.;for(int i=0;i<4;i++){float q=skinIndex[i],w=skinWeight[i];if(q<.5)w0+=w;else tp+=w*(mod(q-1.,${NL-1}.)+1.)/${NL-1}.;}vTip=tp;vFold=4.*w0*(1.-w0);}`);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vR,vRN;varying float vRaw,vFu,vTip,vFold;uniform sampler2D tS;uniform float wet,pink,eT;${TRI}`)
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fur;attribute vec3 an;varying vec3 vR,vRN,vAn;varying float vRaw,vFu,vTip,vFold;').replace('#include <begin_vertex>',`#include <begin_vertex>
+vR=position;vRN=normal;vAn=an;vRaw=clamp(-fur,0.,1.);vFu=max(fur,0.);{float tp=0.,w0=0.;for(int i=0;i<4;i++){float q=skinIndex[i],w=skinWeight[i];if(q<.5)w0+=w;else tp+=w*(mod(q-1.,${NL-1}.)+1.)/${NL-1}.;}vTip=tp;vFold=4.*w0*(1.-w0);}`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vR,vRN,vAn;varying float vRaw,vFu,vTip,vFold;float gH=0.;uniform sampler2D tS,tG;uniform vec4 pr;uniform vec2 pq;uniform float wet,pink,eT;${TRI}`)
   .replace('#include <color_fragment>',`#include <color_fragment>\nvec3 W3=triW(normalize(vRN));float s1=tri(tS,vR,W3,.33).g,s2=tri(tS,vR,W3,1.25).r;
-{vec3 c=diffuseColor.rgb,h0=c;float bare=1.-smoothstep(.004,.05,vFu),n1=tri(tS,vR+vec3(.31,.17,.05),W3,.17).g,n2=tri(tS,vR+vec3(.7,.2,.4),W3,.52).g,vn=tri(tS,vR,W3,.36).b,vw=tri(tS,vR+vec3(.4),W3,.20).b;float ny=normalize(vRN).y,beat=fract(eT*1.05-vTip*.3),pu=exp(-beat*5.)+.45*exp(-fract(beat-.24)*8.);
- // fat shows yellow, blood shows red, veins cool it; every patch runs into the next
- c=mix(c,h0*vec3(1.20,1.16,.98),smoothstep(.44,.66,n1)*.95);c=mix(c,h0*vec3(1.0,.58,.55),smoothstep(.54,.32,n1)*.85);c=mix(c,h0*vec3(.80,.74,.94),smoothstep(.54,.72,n2)*.62);c=mix(c,h0*vec3(1.06,.54,.52),smoothstep(.46,.28,n2)*.6);
- c=mix(c,h0*vec3(1.22,1.20,1.10),smoothstep(-.1,-.85,ny)*.45);c=mix(c,h0*vec3(.90,.76,.74),smoothstep(.35,1.,ny)*.35);
- c=mix(c,h0*vec3(1.02,.56,.56),smoothstep(.30,1.,vTip)*(.34+.10*pu));c=mix(c,h0*vec3(.88,.46,.44),vFold*.62);
- c=mix(c,mix(h0*vec3(.58,.48,.72),vec3(.32,.17,.30),.35),clamp(vn*.35+vw*.55,0.,1.)*(.24+.07*pu)*smoothstep(.80,.40,n1));
+{vec3 c=diffuseColor.rgb,h0=c;float bare=1.-smoothstep(.004,.05,vFu),n1=tri(tS,vR+vec3(.31,.17,.05),W3,.17).g,n2=tri(tS,vR+vec3(.7,.2,.4),W3,.52).g,n3=tri(tS,vR+vec3(.1,.6,.2),W3,.29).g,vw=tri(tS,vR+vec3(.4),W3,.20).b;float ny=normalize(vRN).y,beat=fract(eT*1.05-vTip*.3),pu=exp(-beat*5.)+.45*exp(-fract(beat-.24)*8.);
+ // plucked: a loose pale skin you can nearly see through. meat pink under it, fat yellow, bone white where it is stretched
+ vec3 skin=h0*vec3(1.28,1.50,1.36),meat=h0*vec3(1.12,.80,.82),fat=h0*vec3(1.34,1.52,.98),bone=h0*vec3(1.42,2.10,1.98),blood=h0*vec3(1.0,.52,.52),shade=h0*vec3(.96,1.02,1.12);
+ float mt=clamp(vAn.y*.70+smoothstep(.62,.30,n1)*.70+smoothstep(.46,.22,n2)*.35,0.,1.)*(1.-.62*smoothstep(.05,.40,vR.y)*smoothstep(.1,.5,vTip));
+ c=mix(skin,meat,mt*.86);c=mix(c,fat,smoothstep(.52,.76,n1)*.60*(1.-vAn.y*.6));c=mix(c,fat,vFold*.45);c=mix(c,shade,smoothstep(.54,.78,n3)*.40);
+ c=mix(c,bone,vAn.x*.55);c=mix(c,blood,smoothstep(.56,.76,n2)*smoothstep(.60,.34,n3)*.50);c=mix(c,blood,smoothstep(.45,1.,vTip)*smoothstep(-.12,-.50,vR.y)*(.45+.08*pu));
+ c=mix(c,h0*vec3(.86,.80,1.0),vw*.16*(1.-vAn.x));
+ // pressed: white under the thumb, and the blood coming back after
+ c=mix(c,c*vec3(.93,.74,.72),vAn.z*.55);if(pr.w!=0.){float pd=distance(vR,pr.xyz);if(pq.y>.5)pd=min(pd,distance(vR,pr.xyz*vec3(1.,1.,-1.)));pd/=pq.x;float in_=exp(-pd*pd*.9),rm=exp(-pow((pd-1.55)*2.1,2.));c=mix(c,h0*vec3(1.42,1.95,1.80),max(pr.w,0.)*in_*.95);c=mix(c,h0*vec3(1.08,.46,.44),max(pr.w,0.)*rm*.45+max(-pr.w,0.)*in_*.85);}
+ // plucked rows: thick on the back and thighs, none over a bone
+ vec3 Wg=pow(W3,vec3(3.));Wg/=Wg.x+Wg.y+Wg.z;vec4 gz=tri(tG,vR+.045*sin(vR.yzx*7.)+.012*sin(vR.zxy*31.),Wg,1.55);float gm=smoothstep(.34,.58,n3*.6+n2*.25+.22*smoothstep(-.6,.6,ny)+vAn.y*.12)*(1.-.7*vAn.x)*(1.-smoothstep(.6,.9,vTip)*.7)*bare;
+ c=mix(c,c*vec3(1.07,1.07,1.03),gz.r*gm*.6);c*=1.-gz.g*gm*vec3(.20,.36,.36);gH=gz.r*gm*1.05-gz.g*gm*.55;
  diffuseColor.rgb=mix(h0*mix(vec3(1.05,1.05,1.04),vec3(1.,.87,.86),smoothstep(.35,.72,s1))*mix(1.,.97+.03*s2,1.-vRaw),c,bare*mix(.55,1.,vRaw));}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.56,.46,vRaw),.2,wet);')
-  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\nvec3 smoothN=normal;{float hh=s2*mix(.42,.16,vRaw);vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(hh),hy=dFdy(hh);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dt=dot(dpx,r1);normal=normalize(abs(dt)*normal+sign(dt)*(hx*r1+hy*r2)*.0035);}`)
-  .replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=smoothN;')
-  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=mix(mix(.08,.34,vRaw),.95,wet);material.clearcoatRoughness=mix(.34,.10,wet);')
-  .replace('#include <opaque_fragment>',`{float nv=saturate(dot(smoothN,normalize(vViewPosition))),fr=pow(1.-nv,1.9);outgoingLight+=diffuseColor.rgb*vec3(.95,.30,.22)*(.07+fr*.55)*pink*(.25+.75*vRaw);}\n#include <opaque_fragment>`);};
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\nvec3 smoothN=normal;{float hh=s2*mix(.42,.10,vRaw)+gH;vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(hh),hy=dFdy(hh);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dt=dot(dpx,r1);normal=normalize(abs(dt)*normal+sign(dt)*(hx*r1+hy*r2)*.0042);}`)
+  .replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(mix(smoothN,normal,.55*vRaw));')
+  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=mix(mix(.08,.62,vRaw),.95,wet);material.clearcoatRoughness=mix(mix(.34,.22,vRaw),.10,wet);')
+  .replace('#include <opaque_fragment>',`{float nv=saturate(dot(smoothN,normalize(vViewPosition))),fr=pow(1.-nv,1.9);outgoingLight+=diffuseColor.rgb*vec3(.95,.42,.30)*(.05+fr*.40)*pink*(.25+.75*vRaw);}\n#include <opaque_fragment>`);};
  m.userData.U=U;return m;}
 export function makeFur(ht,n){
  const U={tH:{value:ht},wet:{value:0},time:{value:0},N:{value:n},wind:{value:0}};
