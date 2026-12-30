@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import {makePlaces,wipe,MOOD,PICK} from './digital.js?v=13';
-import {makeBody,NL,ext,stance,keepC} from './body_m.js?v=1';
-import {FAM,skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin_m.js?v=1';
+import {makeBody,NL,ext,stance,keepC} from './body_m.js?v=2';
+import {FAM,skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin_m.js?v=2';
 import {EYE,gaze} from './eye.js?v=2';
 import {SWAY} from './ear.js?v=2';
 import {makeLife} from './life.js?v=11';
 import {store,packPaint,makeHerd,makePen} from './herd.js?v=11';
 import {cry} from './cry_m.js?v=1';
-import {makeAlive} from './alive.js?v=1';
-import {makeDesk} from './desk.js?v=1';
+import {makeAlive} from './alive.js?v=2';
+import {makeDesk} from './desk.js?v=2';
 import {LG,$t,FF,CHARS,say as SAY} from './text.js?v=4';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},small=Math.min(innerWidth,innerHeight)<560;
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:false});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.95;
@@ -124,8 +124,8 @@ const flatStep=dt=>{const h=act.h,C=body.chains[h.c],n=C.p.length,k0=h.at*(n-1),
  if(!act.n){const t=T1.set(...C.p[k+1]).sub(T2.set(...C.p[k])).normalize(),q=cam.getWorldDirection(new V3()).transformDirection(inv).negate().lerp(h.n,.35);q.addScaledVector(t,-q.dot(t));if(lone){if(Math.abs(q.z)>.7*q.length())q.set(0,0,1);else q.z=0;}if(q.lengthSq()<1e-3)q.set(0,1,0);act.n=q.normalize();act.s=Math.max(...C.fl)<.08||Math.abs(q.dot(T1.set(...C.fn)))>.55?1:-1;if(Math.max(...C.fl)<.08)act.new=1;}
  s=act.s;body.update(pair(h.c),()=>{if(act.new)C.fn=act.n.toArray();for(let i=0;i<n;i++)C.fl[i]=cl(C.fl[i]+s*dt*1.15*Math.exp(-(gap(C,i,k0)**2)*(h.c?.22:.4))*(h.c&&!i?.35:1),0,h.c?2.1:1.15);copyMir(h.c);});rest();};
 // a thumb in it: it goes in here and comes out round about
-function kneadAt(h){act.last=h.p.clone();act.h=h;act.d=[];const c=body.chains[h.c],m=body.mid(h.c,h.at),d=h.p.clone().sub(m);if(d.lengthSq()<1e-6)d.copy(h.n);d.normalize();const r=h.c?c.r[Math.round(h.at*(c.r.length-1))]:.3,w=cl(r*.95,.075,.20),mk=(ci,v)=>{const o={c:ci,t:h.at,d:v,w,a:0};dents.push(o);act.d.push(o);};mk(h.c,d);if(sym&&Math.abs(h.p.z)>.05)mk(c.mir>0?c.mir:h.c,new V3(d.x,d.y,-d.z));while(dents.length>90)dents.shift();act.w=w;}
-const kneadStep=dt=>{const lim=act.w*.42;for(const o of act.d)o.a=cl(o.a+act.up*dt*.30*(1-Math.abs(o.a)/lim*.6),-lim,lim);body.finishFrom();};
+function kneadAt(h){act.last=h.p.clone();act.h=h;act.d=[];const c=body.chains[h.c],m=body.mid(h.c,h.at),d=h.p.clone().sub(m);if(d.lengthSq()<1e-6)d.copy(h.n);d.normalize();const r=h.c?c.r[Math.round(h.at*(c.r.length-1))]:.3,w=cl(r*1.05,.085,.24),mk=(ci,v)=>{const o={c:ci,t:h.at,d:v,w,a:0};dents.push(o);act.d.push(o);};mk(h.c,d);if(sym&&Math.abs(h.p.z)>.05)mk(c.mir>0?c.mir:h.c,new V3(d.x,d.y,-d.z));while(dents.length>90)dents.shift();act.w=w;}
+const kneadStep=dt=>{const lim=act.w*.30;for(const o of act.d)o.a=cl(o.a+act.up*dt*.30*(1-Math.abs(o.a)/lim*.6),-lim,lim);body.finishFrom();};
 const up=e=>{const had=pts.delete(e.pointerId);if(mode==='make'){AL.letgo(act);UI.up(act,e);}if(mode==='pen'){if(had&&pen.mv<9&&e.type==='pointerup')pen.tap(e);return;}if(mode==='walk'){if(!pts.size)walk.release();return;}if(act&&act.on&&act.kind==='pull'){squashV+=act.fresh?1.5:.7;const legs=stance(body.chains).filter(v=>v===1).length;if(act.fresh){if(legs>4)hint('leg5','다리는 네 개까지 무료입니다.');else if(body.chains.length===2||body.chains.length===3)hint('first','네, 계속하세요.');}if(act.fresh&&body.lowY<-1.45)hint('tall','키 제한은 없습니다만…');}act=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{if(mode!=='make')return;e.preventDefault();if(act&&act.kind==='pull'&&act.fresh&&act.kept){act.k=cl(act.k*Math.exp(-e.deltaY*.0011),.28,2.6);act.e=act.le;return;}if(UI.wheel(e))return;if(AL.ghosting()){AL.size(Math.exp(-e.deltaY*.0011));return;}zoom(ZM.z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0014)),e.clientX,e.clientY);},{passive:false});
 const UI=makeDesk({body,parts,who,cam,cv,cry,NL,AL,get tool(){return tool},get act(){return act},get mode(){return mode},get brush(){return brush},set brush(v){brush=v},get sym(){return sym},get kg(){return kgN},get ZM(){return ZM},set wish(v){wish=v},setTool:t=>setTool(t),zoom:(...a)=>zoom(...a),keep:()=>keep(),bend:(c,f)=>bend(c,f),pair,copyMir,rest:()=>rest(),anat:()=>anat(),judge:()=>judge(),turn:v=>{yaw+=v;},home:()=>home(),ray:e=>ray(e)});

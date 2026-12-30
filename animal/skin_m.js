@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {solid,NL} from './body_m.js?v=1';
+import {solid,NL} from './body_m.js?v=2';
 import {eyeKit,EYE} from './eye.js?v=2';
 import {earKit} from './ear.js?v=2';
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -40,28 +40,24 @@ vR=position;vRN=normal;vAn=an;vRaw=clamp(-fur,0.,1.);vFu=max(fur,0.);{float tp=0
  vec3 Wg=pow(W3,vec3(3.));Wg/=Wg.x+Wg.y+Wg.z;vec4 gz=tri(tG,vR+.045*sin(vR.yzx*7.)+.012*sin(vR.zxy*31.),Wg,1.55);float gz_=0.;for(int i=0;i<8;i++){vec3 q=vR-tp[i].xyz;float k=exp(-dot(q,q)/(tp[i].w*tp[i].w));gBl+=tv[i].x*k;gFl+=tv[i].y*k;gz_+=tv[i].z*k;}
  float holl=smoothstep(.12,1.5,vI.x),ridge=smoothstep(.5,3.2,-vI.x);gTh=exp(-vI.y*7.5);
  // where it folds: shut-in, darker, creased across
- {float ln=vR.y*3.2+n1*5.5+n2*3.6;float cr=pow(.5+.5*sin(ln*6.283),5.)*smoothstep(.02,.10,vTip)*.75+pow(.5+.5*sin((ln*2.3+n3*2.)*6.283),7.)*.4;gCr=cr*smoothstep(.10,.9,vI.x)*bare;c*=mix(vec3(1.),vec3(.70,.47,.43),holl*.62);c*=1.-gCr*vec3(.16,.26,.26);gH-=gCr*1.5;}
+ c*=mix(vec3(1.),vec3(.84,.70,.68),holl*.22);
  // drawn tight over an end or an edge
- c=mix(c,h0*vec3(1.36,1.62,1.48),ridge*.30*(1.-smoothstep(.5,1.,vTip)*.6));
- // bone close under the skin: the colour goes out of it, and it shines
- float bo=vI.z*bare;c=mix(c,h0*vec3(1.40,1.74,1.40),bo*.50);c=mix(c,h0*vec3(1.10,.70,.68),smoothstep(.02,.22,vI.z)*(1.-smoothstep(.22,.6,vI.z))*.32*bare);
+ c=mix(c,h0*vec3(1.36,1.62,1.48),ridge*.07*(1.-smoothstep(.5,1.,vTip)*.6));
  // the hand that held it: white first, then the blood comes back
  c=mix(c,h0*vec3(1.42,1.86,1.74),clamp(gBl,0.,1.)*.75);c=mix(c,c*vec3(1.05,.56,.52),clamp(gFl,0.,1.)*.62);
- float gm=smoothstep(.34,.58,n3*.6+n2*.25+.22*smoothstep(-.6,.6,ny))*(1.-smoothstep(.6,.9,vTip)*.7)*bare;gm=clamp(gm*(1.-holl*.7)*(1.-bo*.75)+gz_*bare,0.,1.6);
- c=mix(c,c*vec3(1.07,1.07,1.03),gz.r*gm*.6);c*=1.-gz.g*gm*vec3(.20,.36,.36);gH+=(gz.r*gm*(1.05+gz_*.9)-gz.g*gm*.55)*(1.-.8*vAn);
- // up close: pores, and the net of lines between them
- {float fp=length(fwidth(vR));float nr=(1.-smoothstep(.0012,.0045,fp))*bare;vec4 m1=tri(tS,vR+.21,W3,4.2),m2=tri(tS,vR+.53,W3,9.5);gH+=(m1.r*.20+m2.r*.085)*nr;c*=1.-nr*(1.-m1.r)*.07*vec3(.6,1.,1.);c=mix(c,h0*vec3(.98,.60,.58),nr*pow(m1.b,2.)*.16);}
+ float gm=smoothstep(.34,.58,n3*.6+n2*.25+.22*smoothstep(-.6,.6,ny))*(1.-smoothstep(.6,.9,vTip)*.7)*bare;gm=clamp(gm+gz_*bare,0.,1.2);
+ c=mix(c,c*vec3(1.07,1.07,1.03),gz.r*gm*.6);c*=1.-gz.g*gm*vec3(.20,.36,.36);gH+=(gz.r*gm*.74-gz.g*gm*.55)*(1.-.8*vAn);
  diffuseColor.rgb=mix(h0*mix(vec3(1.05,1.05,1.04),vec3(1.,.87,.86),smoothstep(.35,.72,s1))*mix(1.,.97+.03*s2,1.-vRaw),c,bare*mix(.55,1.,vRaw));}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.56,.46,vRaw),.2,wet);{float wv=tri(tS,vR+.9,W3,.42).g;roughnessFactor-=vRaw*(.06+.12*smoothstep(.40,.66,wv)+.10*vI.z);}roughnessFactor=clamp(roughnessFactor-.10*clamp(gBl,0.,1.)*vRaw+.10*gCr,.12,1.);')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.56,.46,vRaw),.2,wet);roughnessFactor=clamp(roughnessFactor-.10*clamp(gBl,0.,1.)*vRaw+.10*gCr,.12,1.);')
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\nvec3 smoothN=normal;{float hh=s2*mix(.42,.10,vRaw)+gH;vec3 dpx=dFdx(vViewPosition),dpy=dFdy(vViewPosition);float hx=dFdx(hh),hy=dFdy(hh);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dt=dot(dpx,r1);normal=normalize(abs(dt)*normal+sign(dt)*(hx*r1+hy*r2)*.0042);}`)
   .replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(mix(smoothN,normal,.55*vRaw));')
-  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=mix(mix(.08,.92,vRaw),.98,wet);material.clearcoatRoughness=mix(mix(.34,mix(.20,.09,smoothstep(.38,.64,tri(tS,vR+.9,W3,.42).g)),vRaw),.08,wet);')
+  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=mix(mix(.08,.70,vRaw),.95,wet);material.clearcoatRoughness=mix(mix(.34,.19,vRaw),.10,wet);')
   .replace('#include <opaque_fragment>',`{float nv=saturate(dot(smoothN,normalize(vViewPosition))),fr=pow(1.-nv,1.9);outgoingLight+=diffuseColor.rgb*vec3(.95,.42,.30)*(.05+fr*.40)*pink*(.25+.75*vRaw);
 #if NUM_DIR_LIGHTS>1
  {vec3 L0=directionalLights[0].direction,L1=directionalLights[1].direction,vv=normalize(vViewPosition);float a0=dot(smoothN,L0);
  // light that went in and came out red: just past the edge of the shadow, and straight through where it is thin
- outgoingLight+=diffuseColor.rgb*vec3(.85,.16,.08)*exp(-a0*a0*16.)*.16*vRaw;
- float th=gTh*vRaw,b1=pow(saturate(dot(-L1,vv)*.5+.5),2.)*(.35+.65*saturate(-dot(smoothN,L1)*.7+.5));outgoingLight+=diffuseColor.rgb*vec3(2.3,.52,.26)*directionalLights[1].color*th*b1*.55;}
+ outgoingLight+=diffuseColor.rgb*vec3(.85,.16,.08)*exp(-a0*a0*16.)*.04*vRaw;
+ float th=gTh*vRaw,b1=pow(saturate(dot(-L1,vv)*.5+.5),2.)*(.35+.65*saturate(-dot(smoothN,L1)*.7+.5));outgoingLight+=diffuseColor.rgb*vec3(2.3,.52,.26)*directionalLights[1].color*th*b1*.22;}
 #endif
 }\n#include <opaque_fragment>`);};
  m.userData.U=U;return m;}

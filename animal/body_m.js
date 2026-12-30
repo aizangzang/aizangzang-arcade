@@ -20,7 +20,7 @@ export function makeBody(H=.034,MAXV=42000,chains=[]){const MAXI=MAXV*MAXI_;cons
  const G1=(x,m,w)=>Math.exp(-(((x-m)/w)**2));const seg=c=>{const n=c.p.length,M=c.body?3:5,o=[];for(let i=0;i<n-1;i++){const a=c.p[i?i-1:c.loop?n-2:0],b=c.p[i],d=c.p[i+1],e=c.p[i+2<n?i+2:c.loop?1:n-1];for(let k=0;k<M;k++){const t=k/M;o.push([cr(a[0],b[0],d[0],e[0],t),cr(a[1],b[1],d[1],e[1],t),cr(a[2],b[2],d[2],e[2],t),c.r[i]+(c.r[i+1]-c.r[i])*t,c.fl?c.fl[i]+(c.fl[i+1]-c.fl[i])*t:0]);}}o.push([...c.p[n-1],c.r[n-1],c.fl?c.fl[n-1]:0]);
   // a limb is not a pipe: thigh, knee, calf, the thin place over the ankle, and the meat hangs behind the bone
   if(!c.body){let L=0,ra=0;for(let i=1;i<o.length;i++){L+=Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1],o[i][2]-o[i-1][2]);ra+=o[i][3];}ra/=o.length-1;const T=c.ta=cl((L/ra-2.2)/5.5,0,1),d=[0,1,2].map(k=>c.p[n-1][k]-c.p[0][k]),l=Math.hypot(...d)||1;for(let k=0;k<3;k++)d[k]/=l;const S1=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};c.lg=S1(.25,-.25,d[1])*S1(.052,.085,ra);c.up=S1(.15,.6,d[1])*S1(.07,.10,ra);c.tl=1-S1(.052,.085,ra);let b=[-1+d[0]*d[0],d[0]*d[1],d[0]*d[2]],bl=Math.hypot(...b);if(bl<.2){b=[d[0]*d[1],-1+d[1]*d[1],d[1]*d[2]];bl=Math.hypot(...b)||1;}b=b.map(v=>v/bl);const P0=o.map(q=>[...q]);
-   o.forEach((q,i)=>{const u=i/M*(4/(n-1)),K=T*c.lg*(1-Math.min(1,q[4]*2)),r=P0[i][3];q[3]=r*(1+K*(.24*G1(u,.95,.55)-.16*G1(u,1.62,.22)+.10*G1(u,2,.15)+.20*G1(u,2.42,.26)-.24*G1(u,2.88,.20)+.10*G1(u,3.16,.13)-.10*G1(u,3.5,.2)+.13*G1(u,3.95,.22)));const s=r*K*(.30*G1(u,.95,.5)+.34*G1(u,2.42,.25)-.17*G1(u,2,.16)-.10*G1(u,3.16,.13));for(let k=0;k<3;k++)q[k]+=b[k]*s;});c.bk=b;}
+   o.forEach((q,i)=>{const u=i/M*(4/(n-1)),K=T*c.lg*(1-Math.min(1,q[4]*2)),r=P0[i][3];q[3]=r*(1+K*(.09*G1(u,1.0,.6)-.05*G1(u,1.62,.28)+.035*G1(u,2,.2)+.07*G1(u,2.42,.32)-.09*G1(u,2.88,.26)+.03*G1(u,3.16,.18)+.04*G1(u,3.95,.3)));const s=r*K*(.09*G1(u,1.0,.55)+.10*G1(u,2.42,.3)-.05*G1(u,2,.2));for(let k=0;k<3;k++)q[k]+=b[k]*s;});c.bk=b;}
 
   const m=o.length-1,f=new Float32Array(m*8);let bb=[9,9,9,-9,-9,-9];for(let i=0;i<m;i++){const a=o[i],b=o[i+1],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];f.set([a[0],a[1],a[2],dx,dy,dz,a[3],b[3]-a[3]],i*8);}const W=o.map(q=>wd(q[3],q[4])),A2=o.map(q=>th(q[3],q[4]));c.g=null;if(c.fl&&c.fl.some(v=>v>.01)){const g=c.g=new Float32Array(m*8),N=c.fn,Q=o.map((q,i)=>{const a=o[Math.max(0,i-1)],b=o[Math.min(m,i+1)],x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],d=(N[0]*x+N[1]*y+N[2]*z)/(x*x+y*y+z*z+1e-9),n=[N[0]-x*d,N[1]-y*d,N[2]-z*d],h=Math.hypot(...n);
     // nothing may be rolled out past the edge of the world
@@ -57,31 +57,12 @@ export function makeBody(H=.034,MAXV=42000,chains=[]){const MAXI=MAXV*MAXI_;cons
   slopes();};
  const even=()=>{for(const l of[.55,-.57,.55,-.57,.5,-.5]){AV.fill(0,0,nv*3);AC.fill(0,0,nv);for(let i=0;i<ni;i+=3)for(let e=0;e<3;e++){const a=idx[i+e],b=idx[i+(e+1)%3];AV[a*3]+=pos[b*3];AV[a*3+1]+=pos[b*3+1];AV[a*3+2]+=pos[b*3+2];AV[b*3]+=pos[a*3];AV[b*3+1]+=pos[a*3+1];AV[b*3+2]+=pos[a*3+2];AC[a]++;AC[b]++;}for(let v=0,o=0;v<nv;v++,o+=3){const n=AC[v]||1;for(let k=0;k<3;k++)pos[o+k]+=(AV[o+k]/n-pos[o+k])*l;}}slopes();};
  const nz=(x,y,z)=>Math.sin(x*3.1+Math.sin(y*2.7+z*1.3)*1.4)+Math.sin(y*3.7+Math.sin(z*3.3+x*1.1)*1.6)+Math.sin(z*4.1+Math.sin(x*2.9+y*1.7)*1.2);
- // what pushes the skin out from inside, and how it has been handled
- const meat=()=>{const B0=chains[0],K=B0.loop?0:.30+.70*Math.min(1,(chains.length-1)/4),D=api.dents?api.dents():[],rb=B0.r.reduce((a,b)=>a+b)/B0.r.length,lean=cl(1.55-rb/.34,.25,1.15)*K*(1-Math.min(1,(B0.fl?Math.max(...B0.fl):0)*1.6));let ax0=B0.p[0],ax1=B0.p[B0.p.length-1];const long=Math.abs(ax1[0]-ax0[0])>.35?1:0,fl=long&&ax1[0]<ax0[0];
-  for(let v=0,o=0;v<nv;v++,o+=3){const x=pos[o],y=pos[o+1],z=pos[o+2],X=nor[o],Y=nor[o+1],Z=nor[o+2],w=LW[v],bw=1-w,az=Math.abs(Z);let h=0,bn=0;
-   // kneaded dough: no two inches of it the same
-   const s=x>0?0:0;h+=.0085*nz(x*1.5,y*1.5,Math.abs(z)*1.5+s)*(.45+.55*bw)*(1+1.1*(1-K))+.0042*nz(x*4.2+2,y*4.2,Math.abs(z)*4.2);
-   // a few soft creases where it was folded over on itself
-   {const q=nz(x*1.25+1.1,y*1.5+.7,z*1.2+2.3)-.9,cr=Math.exp(-q*q*38),lp=Math.exp(-(Math.abs(q)-.30)*(Math.abs(q)-.30)*26);h+=bw*(.25+.75*(1-K))*(-.017*cr+.010*lp);}
-   if(long&&bw>.02&&lean>0){const t=fl?1-BT[v]:BT[v],top=ss_(.45,.95,Y),fk=G1(Y,.12,.55)*ss_(.35,.8,az);
-    const sp=top*G1(Z,0,.24)*ss_(.02,.12,t)*ss_(1.02,.9,t),kn=.5+.5*Math.cos(t*6.283*11);h+=bw*lean*sp*(.007+.017*kn);bn=Math.max(bn,sp*(.35+.65*kn)*lean);
-    const rb_=fk*ss_(.44,.54,t)*ss_(.90,.80,t),rl=Math.pow(.5+.5*Math.cos((t*15.5+Y*.55)*6.283),1.4);h+=bw*lean*rb_*(.019*rl-.009);bn=Math.max(bn,rb_*rl*.8*lean);
-    const hip=G1(t,.13,.085)*G1(Y,.62,.24)*ss_(.2,.6,az),sh=G1(t,.90,.075)*G1(Y,.55,.26)*ss_(.2,.6,az);h+=bw*lean*(.040*hip+.034*sh);bn=Math.max(bn,Math.max(hip,sh)*lean);
-    h-=bw*lean*.020*G1(t,.40,.13)*fk;const be=ss_(-.2,-.8,Y)*G1(t,.42,.30);h+=bw*.030*be;}
-   if(w>.02){const c=chains[LI[v]],T0=(c.ta||0)*(1-Math.min(1,(c.fl?Math.max(...c.fl):0)*2)),T=T0*c.lg,u=LT[v]*4,b=c.bk||[0,0,0],f=-(X*b[0]+Y*b[1]+Z*b[2]);
-    const kc=G1(u,2,.17)*ss_(.15,.8,f),an_=G1(u,3.16,.12)*(.35+.65*Math.abs(f)),shin=G1(u,2.6,.42)*ss_(.72,.97,f),he=G1(u,3.35,.16)*ss_(.3,.9,-f),toe=G1(u,3.88,.16)*ss_(.0,.6,f)*Math.pow(.5+.5*Math.cos(Math.atan2(Z,X*b[1]-Y*b[0]+1e-6)*6),2);
-    h+=w*T*(.024*kc+.012*an_+.007*shin+.014*he+.006*toe);bn=Math.max(bn,w*T*Math.max(kc,an_*.8,shin*.75,he*.7,toe*.5));
-    // tendons behind the knee, and the creases of the bend
-    const te=G1(u,1.75,.28)*ss_(.45,.8,-f);h+=w*T*(-.010*te);h-=w*T*.0055*G1(u,2.02,.13)*ss_(.1,.7,-f)*(.5+.5*Math.cos(u*62));
-    // short and fat: it goes into rolls instead
-    if(c.up>0){const n=c.up*T0,fr=ss_(.2,.85,f),bk=ss_(.1,.8,-f),mid=G1(u,1.9,1.0);h+=w*n*(.013*fr*G1(u,1.8,.9)*(.75+.25*Math.cos(u*34))-.007*mid*Math.pow(.5+.5*Math.cos(u*15+Z*1.5),4)*(1-fr)+.012*bk*G1(u,.8,.6));bn=Math.max(bn,w*n*fr*mid*.35);}
-    if(c.tl>0){const k=Math.pow(.5+.5*Math.cos(u*9.5),2);h+=w*c.tl*T0*.007*k*(.5+.5*Math.abs(f));bn=Math.max(bn,w*c.tl*k*.5);}
-    const R_=1-(c.ta||0);h+=w*R_*.011*Math.pow(.5+.5*Math.cos(u*6.283*1.35+.6),2)*c.r[Math.min(c.r.length-1,Math.round(LT[v]*(c.r.length-1)))]/.14;}
-   // where one thing grows out of another the skin is gathered
-   {const j=G1(w,.52,.11);h-=.011*j*(.55+.45*Math.sin(x*41+y*37+Math.abs(z)*29));h+=.007*G1(w,.24,.12);}
-   for(const d of D){const dx=x-d.x,dy=y-d.y,dz=z-d.z,q=Math.sqrt(dx*dx+dy*dy+dz*dz)/d.w;if(q<2.6){const k=d.a*(-Math.exp(-q*q*1.9)+.50*Math.exp(-((q-1.28)**2)*5.5));h+=k;if(d.a<0&&q<1)bn*=1;}}
-   BN[v]=cl(bn,0,1);pos[o]+=X*h;pos[o+1]+=Y*h;pos[o+2]+=Z*h;}
+ // only a hint: a knee and an ankle in a leg, and where a thumb has been
+ const meat=()=>{const D=api.dents?api.dents():[];let any=D.length>0;for(const c of chains)if(!c.body&&c.lg*c.ta>.02)any=true;BN.fill(0,0,nv);if(!any)return;
+  for(let v=0,o=0;v<nv;v++,o+=3){const x=pos[o],y=pos[o+1],z=pos[o+2],X=nor[o],Y=nor[o+1],Z=nor[o+2],w=LW[v];let h=0;
+   if(w>.02){const c=chains[LI[v]],T=(c.ta||0)*(c.lg||0)*(1-Math.min(1,(c.fl?Math.max(...c.fl):0)*2));if(T>0){const u=LT[v]*4,b=c.bk||[0,0,0],f=-(X*b[0]+Y*b[1]+Z*b[2]);h+=w*T*(.0085*G1(u,2,.26)*ss_(0,.9,f)+.004*G1(u,3.16,.20));}}
+   for(const d of D){const dx=x-d.x,dy=y-d.y,dz=z-d.z,q=Math.sqrt(dx*dx+dy*dy+dz*dz)/d.w;if(q<2.8)h+=d.a*(-Math.exp(-q*q*1.25)+.34*Math.exp(-((q-1.5)**2)*3.2));}
+   pos[o]+=X*h;pos[o+1]+=Y*h;pos[o+2]+=Z*h;}
   slopes();};
  const ss_=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
  // x: how it bends (hollow +, ridge -), y: how much meat is behind it
