@@ -12,8 +12,7 @@ export const MOOD={
  sea:[
   {n:'맑은 낮',az:.75,el:.75,sun:'#fff4e2',i:1.25,T:'#2f6fd2',H:'#bfe0f4',G:'#2a5d9c',am:.80,fog:.060,ink:'#1450a8',ink2:'#f4fbff',si:2.4,ai:1.0,env:.8,hud:'#0b2f6b',ht:'#fff'},
   {n:'노을',az:-1.0,el:.17,sun:'#ff9a5a',i:1.9,T:'#4a3f8e',H:'#ffb48a',G:'#5a3a6e',am:.72,fog:.065,ink:'#33307c',ink2:'#f09aa0',si:2.8,ai:.8,env:.55,hud:'#fff0dc',ht:'#4a1f4a'},
-  {n:'달밤',az:-1.25,el:.42,sun:'#cfe0ff',i:1.0,T:'#02040c',H:'#182a4e',G:'#0a1428',am:.70,fog:.075,ink:'#0a1c44',ink2:'#7fa6e6',si:1.9,ai:.5,env:.45,night:1,hud:'#ffffff',ht:'#05080c'},
-  {n:'새벽 바다',as:1,az:-.95,el:.19,sun:'#ffcdb0',i:1.35,T:'#93a8e0',H:'#ffdcd8',G:'#9a94c4',am:.80,fog:.062,ink:'#7d97cc',ink2:'#ffe6e2',si:2.6,ai:.9,env:.6,hud:'#3a356e',ht:'#fff'}],
+  {n:'달밤',az:-1.25,el:.42,sun:'#cfe0ff',i:1.0,T:'#02040c',H:'#182a4e',G:'#0a1428',am:.70,fog:.075,ink:'#0a1c44',ink2:'#7fa6e6',si:1.9,ai:.5,env:.45,night:1,hud:'#ffffff',ht:'#05080c'}],
  text:[
   {n:'파란 비',az:-1.0,el:.55,sun:'#dfe6ff',i:.9,T:'#0410a0',H:'#2a48ff',G:'#0618c0',am:.85,fog:.080,ink:'#ffffff',ink2:'#9db4ff',wet:.75,si:2.2,ai:.8,env:.7,hud:'#ffffff',ht:'#0a1fe0'},
   {n:'흰 종이',az:.5,el:.8,sun:'#ffffff',i:.55,T:'#dfe2e6',H:'#f4f2ec',G:'#d8d4cb',am:.88,fog:.075,ink:'#14181d',ink2:'#6b7078',wet:.0,si:2.1,ai:1.2,env:.85,hud:'#c62a1f',ht:'#fff'},
@@ -29,14 +28,13 @@ export const MOOD={
  popup:[
   {n:'바탕화면',az:.7,el:.7,sun:'#ffffff',i:.75,T:'#006a6a',H:'#2fa09a',G:'#0a5a58',am:.88,fog:.060,ink:'#0a6a66',ink2:'#2f9a92',wet:.25,si:2.3,ai:.9,env:.75,hud:'#ffffff',ht:'#003737'},
   {n:'해지는 화면',az:-1.0,el:.18,sun:'#ffb25a',i:1.35,T:'#3a2a7a',H:'#ff9a72',G:'#5a3260',am:.80,fog:.062,ink:'#4a2a66',ink2:'#b0587c',wet:.55,si:2.7,ai:.75,env:.55,hud:'#fff0d0',ht:'#3a1a4a'},
-  {n:'꺼진 방',az:-1.3,el:.5,sun:'#9fc0ff',i:.45,T:'#020308',H:'#0c1a34',G:'#060a14',am:.95,fog:.085,ink:'#060b18',ink2:'#101d38',wet:.85,si:1.5,ai:.42,env:.40,night:1,hud:'#cfe0ff',ht:'#0a1020'},
-  {n:'새벽 화면',as:1,az:-.95,el:.20,sun:'#ffd2ba',i:1.15,T:'#a3b2e6',H:'#ffded6',G:'#ac9cc4',am:.90,fog:.060,ink:'#98a4d2',ink2:'#efc6d2',wet:.55,si:2.5,ai:.95,env:.65,hud:'#3d3470',ht:'#fff'}],
+  {n:'꺼진 방',az:-1.3,el:.5,sun:'#9fc0ff',i:.45,T:'#020308',H:'#0c1a34',G:'#060a14',am:.95,fog:.085,ink:'#060b18',ink2:'#101d38',wet:.85,si:1.5,ai:.42,env:.40,night:1,hud:'#cfe0ff',ht:'#0a1020'}],
  sheet:[
   {n:'형광등 낮',az:.7,el:.8,sun:'#ffffff',i:.72,T:'#cfe4da',H:'#eef6f1',G:'#bcd8c8',am:.64,fog:.055,ink:'#ffffff',ink2:'#0b6b3a',si:2.2,ai:1.2,env:.9,hud:'#0b6b3a',ht:'#fff'},
   {n:'퇴근 노을',az:-.95,el:.19,sun:'#ffa45c',i:1.35,T:'#6f8fb4',H:'#ffd2a4',G:'#8a7a80',am:.66,fog:.056,ink:'#fff3e6',ink2:'#a0431a',si:2.9,ai:.8,env:.55,hud:'#7a2a08',ht:'#fff'},
   {n:'야근',az:-1.4,el:.6,sun:'#a8d8c8',i:.40,T:'#01060a',H:'#0c2a26',G:'#04100e',am:.75,fog:.066,ink:'#0a1c18',ink2:'#4affa0',si:1.5,ai:.42,env:.42,night:1,hud:'#8affc0',ht:'#02140e'}]};
 // the light each place was chosen for (the others stay for ?sky=)
-export const PICK={field:0,sea:3,text:0,hill:1,gate:1,popup:3,sheet:1};
+export const PICK={field:0,sea:2,text:0,hill:1,gate:1,popup:0,sheet:1};
 const dirOf=m=>new V3(Math.cos(m.az)*Math.cos(m.el),Math.sin(m.el),Math.sin(m.az)*Math.cos(m.el));
 export function makePlaces(scene,small){
  const v=x=>({value:x}),col=()=>v(new THREE.Color());

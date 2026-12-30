@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {makePlaces,wipe,MOOD,PICK} from './digital_t.js?v=2';
+import {makePlaces,wipe,MOOD,PICK} from './digital_t.js?v=3';
 import {makeBody,NL,ext,stance,keepC} from './body.js?v=10';
 import {FAM,skinTex,hairTex,makeSkin,makeFur,furGeo,partKit} from './skin.js?v=17';
 import {EYE,gaze} from './eye.js?v=2';
